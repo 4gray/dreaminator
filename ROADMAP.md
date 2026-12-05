@@ -19,7 +19,8 @@ This document separates implemented features, simulator checks and real receiver
 | 0.9 | Native catalog programme guide | Implemented and installed; further hardware checks pending |
 | 0.10 | Favorites and recents | Implemented and installed; further hardware checks pending |
 | 0.11 | M3U catch-up | Implemented and installed; picture/audio/seeking checks pending |
-| 0.12 | Xtream and M3U movies/series | Planned |
+| 0.12.2 | Interface localization and EPG setup guide | In development; receiver checks below |
+| Future | Xtream and M3U movies/series | Planned |
 | 0.13 | Playback progress, watched flags and resume | Planned |
 
 ## v0.2–v0.6: foundations
@@ -144,7 +145,7 @@ The target remains p90 scrolling around 150 ms and no stalls over 300 ms. Keep b
 - [ ] Add stream checking to the TV UI without taking an already assigned remote key.
 - [ ] Test result ordering and a 5,000-channel group on DM520; target search under 0.5 seconds and stable memory after close.
 
-The current search is source/section-specific. M3U movies moved to v0.12. Remote bindings are documented in [Features](docs/features.md#remote-control); new milestones must preserve existing actions.
+The current search is source/section-specific. M3U movies remain a future milestone. Remote bindings are documented in [Features](docs/features.md#remote-control); new milestones must preserve existing actions.
 
 ## v0.9: programme guide
 
@@ -288,7 +289,7 @@ Current source build **0.11.1-r5** combines the existing DM520 EPG-key work, the
 - [x] EPGImport remained enabled at 05:00 after the GUI restart. Dreambox's installed package and EPG-button assignment were not changed.
 - [ ] Confirm HDMI sound and physical remote behavior at the TV. The new legacy menu adapter is harness-tested on Python 2.7; its actual DM520 GUI deployment remains separate.
 
-## v0.12: Xtream and M3U movies/series
+## Future: Xtream and M3U movies/series
 
 ### M3U and uploaded files
 
@@ -338,3 +339,13 @@ Applies to Stalker, M3U and Xtream once their video catalogs exist.
 ## Public release 0.11.2
 
 Packages for DM520 (MIPS) and Vu+ Uno 4K SE (ARMv7), the Modular Stream branding, CI, MIT license and updated installation guides. The maintainer confirmed Vu+ Uno 4K SE / openATV 7.5 hardware testing on 29 October 2026. Other receiver models and unlisted image/player combinations remain unverified. Release validation is documented in `docs/releases/v0.11.2.md`.
+
+## 0.12.2: localization release checks
+
+Local tests cover browser/TV language isolation, settings drafts, explicit language saves and retries, Python 2.7/3 translation behavior, MIPS integration and both IPK contents. These checks do not certify native text rendering or an actual opkg installation.
+
+- [ ] On DM520/OpenHDF 6.4 and Vu+ Uno 4K SE/openATV 7.5, install/upgrade from USB with EPGImport absent and verify Dreaminator opens.
+- [ ] Install EPGImport separately, select the Dreaminator source and confirm a manual import populates native channel-list EPG.
+- [ ] Verify language selection and returning to the receiver language after closing/reopening Dreaminator.
+- [ ] Verify HD/FHD glyph coverage, Arabic shaping, RTL text and long translated labels on hardware, especially Hebrew, Arabic, Japanese, Chinese and Thai. Do not claim universal TV language support from dictionary tests.
+- [ ] Refresh published-version links and the printable installation guide only when the release is ready; 0.11.2 remains the documented released baseline.

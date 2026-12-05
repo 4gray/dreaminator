@@ -1,14 +1,23 @@
 # Changelog
 
-All notable changes to Dreaminator are documented in this file.
+All notable changes to Dreaminator are documented in this file. The 0.12.0 and 0.12.1 entries describe development iterations included in the upcoming 0.12.2, not published releases; 0.12.2 supersedes their language synchronization and mandatory EPGImport behavior.
 
-## [0.12.2] - 2026-11-17
+## [0.12.2] - Unreleased
+
+### Changed
+- Browser language is local to each browser. A separate TV language setting is saved explicitly; auto follows the receiver's OSD language.
+- EPGImport is suggested, not automatically installed or required. Native channel-list EPG still needs a separate EPGImport installation.
+- Manual releases require an existing tag at the exact build commit, checked before CI and before publishing.
 
 ### Added
 - **Detailed non-technical EPG-Importer guide in Web App** (`web/static/app.js`, `web/static/i18n.js`): Expanded the EPG setup card in **Settings** (`open` by default) with 5 clear, color-coded remote steps in all 15 languages, including the Vu+ / openATV path (**Menu → Setup → EPG → EPG-Importer**), manual import (**Yellow**), and daily auto-import.
 
 ### Fixed
-- **Full localization of server-generated dates, subscriptions & errors**:
+- Preserve unsaved settings when the browser language changes.
+- Returning to the receiver language no longer uses a stale cached summary language.
+- Translate UTF-8 byte-string favorite list names correctly on Python 2.7.
+
+- **Localization of common server-generated dates, subscriptions & errors**:
   - Updated `trServer` in `web/static/i18n.js` and `web/static/app.js` to translate subscription expiry dates (`"до 31 декабря 2027"`, `"«Portal» до …"`, `"без срока"`, `"неактивна"`), source reachability checks, stream probe warnings (GStreamer 4097 notice, portal URL errors), and validation/EPG/Picons/TMDB errors.
   - Updated `tr_server` and `_tr_ru_when` in `plugin/Dreaminator/ui_i18n.py` to translate full dates (`"15 ноября в 04:00"`), subscription expiry dates, and `"без срока"` on the Enigma2 TV screen across all 15 languages.
 
@@ -16,7 +25,7 @@ All notable changes to Dreaminator are documented in this file.
 - **MIPS (Dreambox DM520 / OpenHDF)**: `dreaminator_0.12.2_all.ipk`
 - **ARMv7 (Vu+ Uno 4K SE / openATV)**: `dreaminator_0.12.2_vuuno4kse.ipk`
 
-## [0.12.1] - 2026-11-17
+## [0.12.1] - Development snapshot, 2026-11-17
 
 ### Changed
 - **English `opkg` installer & package metadata**: Translated the `postinst` shell output and IPK `control` description in `tools/mkipk/main.go` to English (`Dreaminator installed. Open in your browser: ...`).
@@ -28,7 +37,7 @@ All notable changes to Dreaminator are documented in this file.
 - **MIPS (Dreambox DM520 / OpenHDF)**: `dreaminator_0.12.1_all.ipk`
 - **ARMv7 (Vu+ Uno 4K SE / openATV)**: `dreaminator_0.12.1_vuuno4kse.ipk`
 
-## [0.12.0] - 2026-11-17
+## [0.12.0] - Development snapshot, 2026-11-17
 
 ### Added
 - **Multi-language Web App (15 languages)**: Full localization of all views (Channels, Lists/Bouquets, Receiver Bouquets, Sources, Settings, modals, toasts, and EPG/Picon/TMDB status messages) in `web/static/i18n.js`, `web/static/app.js`, `web/static/receiver.js`, `web/static/index.html`, and `tools/fakebox/tv.html`:
