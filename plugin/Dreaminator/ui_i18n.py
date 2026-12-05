@@ -57,16 +57,16 @@ def _state_file_language():
         mtime = st.st_mtime
     except OSError:
         _STATE_CACHE = (None, None)
-        return ""
+        return None
     if _STATE_CACHE[0] == mtime:
-        return _STATE_CACHE[1] or ""
-    lang = ""
+        return _STATE_CACHE[1]
+    lang = None
     try:
         with open(STATE_PATH, "rb") as f:
             data = json.loads(f.read().decode("utf-8"))
         lang = normalize_lang(((data or {}).get("settings") or {}).get("language"))
     except Exception:
-        lang = ""
+        lang = None
     _STATE_CACHE = (mtime, lang)
     return lang
 
@@ -98,7 +98,9 @@ def get_language():
     file_lang = _state_file_language()
     if file_lang:
         return file_lang
-    if _SUMMARY_LANG:
+    # A readable state file with an empty language explicitly follows the OSD.
+    # Do not let a cached summary resurrect the previous explicit TV language.
+    if file_lang is None and _SUMMARY_LANG:
         return _SUMMARY_LANG
     osd = _enigma_osd_language()
     if osd:
@@ -2143,7 +2145,7 @@ def favorite_message(item, result, name_of_fn, lang=None):
         }.get(lang, u"“%s” removed from favorites")
         return ui_api.text(t_fmt % item_name), ""
 
-    raw_list = result.get("list") or u"Избранное"
+    raw_list = ui_api.unicode_text(result.get("list") or u"Избранное")
     lst_name = ui_api.unicode_text(tr_server(raw_list, lang) if raw_list == u"Избранное" else name_of_fn({"name": raw_list}, 20))
     short_item = ui_api.unicode_text(name_of_fn(item, 20 if added else 18))
     if added:

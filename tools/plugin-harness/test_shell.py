@@ -1543,6 +1543,40 @@ class EpgKeyTest(Base):
 class I18nTests(Base):
     EXPECTED_LANGS = ("ru", "pt", "fr", "he", "ar", "it", "de", "es", "pl", "en", "ja", "zh", "th", "tr", "cs")
 
+    def test_follow_receiver_language_ignores_stale_summary(self):
+        import tempfile
+        import ui_i18n
+        old_path, old_osd = ui_i18n.STATE_PATH, ui_i18n._enigma_osd_language
+        old_cache = ui_i18n._STATE_CACHE
+        env = os.environ.pop("DREAMINATOR_LANG", None)
+        state = tempfile.NamedTemporaryFile(delete=False)
+        try:
+            state.write(b'{"settings":{"language":""}}')
+            state.close()
+            ui_i18n.STATE_PATH = state.name
+            ui_i18n._STATE_CACHE = (None, None)
+            ui_i18n._enigma_osd_language = lambda: "de"
+            ui_i18n.set_summary_language("fr")
+            self.assertEqual(ui_i18n.get_language(), "de")
+            self.assertEqual(ui_i18n.get_language(), "de", "cached auto setting must also follow OSD")
+            os.unlink(state.name)
+            self.assertEqual(ui_i18n.get_language(), "fr", "summary is a fallback when state is unavailable")
+        finally:
+            state.close()
+            if os.path.exists(state.name):
+                os.unlink(state.name)
+            ui_i18n.STATE_PATH, ui_i18n._enigma_osd_language = old_path, old_osd
+            ui_i18n._STATE_CACHE = old_cache
+            if env is not None:
+                os.environ["DREAMINATOR_LANG"] = env
+
+    def test_favorite_list_name_is_translated_from_utf8_bytes(self):
+        import ui_i18n
+        import ui_library
+        result = {"fav": True, "channel": True, "list": u"Избранное".encode("utf-8")}
+        message, hint = ui_i18n.favorite_message({"name": u"Channel"}, result, ui_library.name_of, "en")
+        self.assertIn("Favorites", message)
+
     def tearDown(self):
         import ui_i18n
         ui_i18n.set_language(None)

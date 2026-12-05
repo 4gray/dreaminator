@@ -90,9 +90,9 @@ const store = {
 
 let S = null;          // server state
 let lastBox = null;
-let lastSyncedLang = '';
+let settingsDraft = null;
 
-const currentLang = () => getLanguage(S && S.settings && S.settings.language);
+const currentLang = () => getLanguage();
 const langLabel = (code) => (LANGUAGES.find((l) => l.code === code) || { label: code }).label;
 
 function paintLanguageSelect(select, compact = false) {
@@ -109,20 +109,6 @@ function paintLanguageSelect(select, compact = false) {
   select.setAttribute('aria-label', t('ui_language'));
 }
 
-async function syncLanguageToServer(force = false) {
-  const lang = currentLang();
-  if (!force && lang === lastSyncedLang) return;
-  lastSyncedLang = lang;
-  try {
-    await fetch('/api/language', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ language: lang }),
-    });
-    if (S && S.settings) S.settings.language = lang;
-  } catch { /* receiver offline */ }
-}
-
 async function onLanguageChange(nextPref) {
   setLanguagePref(nextPref);
   const lang = currentLang();
@@ -130,7 +116,6 @@ async function onLanguageChange(nextPref) {
   paintLanguageSelect($('#lang-select'), true);
   renderBoxStatus();
   renderChrome();
-  syncLanguageToServer(true);
   if (S) await render();
 }
 
@@ -220,9 +205,6 @@ async function refreshState(rerender = true) {
   const next = await api.get('/api/state');
   const changed = JSON.stringify(next) !== JSON.stringify(S);
   S = next;
-  if (S.settings && S.settings.language && !lastSyncedLang) {
-    lastSyncedLang = S.settings.language;
-  }
   renderChrome();
   if (!changed || !rerender || dragging || modalOpen || [...sortingLists].some((list) => list.isConnected)) return;
   const [tab, sub] = route();
@@ -1178,7 +1160,8 @@ function piconCard() {
 }
 
 function viewSettings() {
-  const s = { ...S.settings };
+  // Language changes repaint this screen without discarding its unsaved fields.
+  const s = settingsDraft ||= { ...S.settings, language: S.settings.language || 'auto' };
   const sel = (value, options, onchange) => {
     const el = h('select', {}, options.map(([v, label]) => h('option', { value: String(v), selected: String(v) === String(value) }, label)));
     el.addEventListener('change', () => onchange(el.value));
@@ -1195,17 +1178,20 @@ function viewSettings() {
   const insecure = h('input', { type: 'checkbox', checked: s.insecureTls });
   insecure.addEventListener('change', () => { s.insecureTls = insecure.checked; });
 
-  const langEl = h('select', {});
+  const langEl = h('select', { id: 'browser-language' });
   paintLanguageSelect(langEl, false);
   langEl.addEventListener('change', () => {
     onLanguageChange(langEl.value);
     toast(t('language_changed', { lang: langLabel(currentLang()) }));
   });
 
-  const save = h('button', { class: 'btn btn-primary btn-lg' }, t('save_settings'));
+  const tvLangEl = sel(s.language, [['auto', t('tv_language_auto')], ...LANGUAGES.map((l) => [l.code, l.label])],
+    (value) => { s.language = value; });
+  tvLangEl.id = 'tv-language';
+
+  const save = h('button', { id: 'save-settings', class: 'btn btn-primary btn-lg' }, t('save_settings'));
   save.addEventListener('click', async () => {
     save.disabled = true;
-    s.language = currentLang();
     try { await api.put('/api/settings', s); await refreshState(false); toast(t('settings_saved')); } catch (e) { fail(e); }
     save.disabled = false;
   });
@@ -1214,8 +1200,10 @@ function viewSettings() {
     h('div', { class: 'view-head' }, h('h1', {}, t('nav_settings'))),
     h('div', { class: 'card section-card' },
       h('h2', {}, t('language_card')),
-      h('div', { class: 'field' }, h('label', {}, t('ui_language')), langEl,
-        h('p', { class: 'hint' }, t('language_hint')))),
+      h('div', { class: 'field' }, h('label', { for: 'browser-language' }, t('ui_language')), langEl,
+        h('p', { class: 'hint' }, t('language_hint'))),
+      h('div', { class: 'field' }, h('label', { for: 'tv-language' }, t('tv_language')), tvLangEl,
+        h('p', { class: 'hint' }, t('tv_language_hint')))),
     h('div', { class: 'card section-card' },
       h('h2', {}, t('playback_card')),
       h('div', { class: 'field' }, h('label', {}, t('player_on_receiver')),
@@ -1611,7 +1599,7 @@ window.addEventListener('languagechange', () => {
 });
 
 // A stale search would hide the group or playlist the user just opened.
-window.addEventListener('hashchange', () => { closeChannelMenu(); ui.q = ''; window.scrollTo(0, 0); render(); });
+window.addEventListener('hashchange', () => { closeChannelMenu(); settingsDraft = null; ui.q = ''; window.scrollTo(0, 0); render(); });
 
 (async function boot() {
   const loadingEl = $('#view .loading');
@@ -1620,9 +1608,6 @@ window.addEventListener('hashchange', () => { closeChannelMenu(); ui.q = ''; win
     await refreshState(false);
     applyDocumentLanguage(currentLang());
     paintLanguageSelect($('#lang-select'), true);
-    if (getLanguagePref() === 'auto' && detectBrowserLanguage()) {
-      syncLanguageToServer();
-    }
   } catch (e) {
     $('#view').replaceChildren(emptyState(t('dreaminator_offline'), t('dreaminator_offline_hint'),
       h('button', { class: 'btn btn-primary', onclick: () => location.reload() }, t('retry'))));

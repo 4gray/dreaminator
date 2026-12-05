@@ -81,7 +81,7 @@ Architecture: %s
 Maintainer: Dreaminator
 Section: extra
 Priority: optional
-Depends: enigma2-plugin-extensions-epgimport
+Suggests: enigma2-plugin-extensions-epgimport
 Description: IPTV playlists, TV catalog and favorites for Enigma2 (web interface on port 8088)
 `, *version, *arch)
 

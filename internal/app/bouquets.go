@@ -172,7 +172,7 @@ func (a *App) UpdateSettings(s Settings) error {
 	return a.save()
 }
 
-// SetLanguage updates the persisted UI language synced from the browser.
+// SetLanguage explicitly updates the persisted TV UI language.
 func (a *App) SetLanguage(lang string) error {
 	norm := NormalizeLanguage(lang)
 	a.mu.Lock()
