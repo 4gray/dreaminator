@@ -2,7 +2,7 @@
 
 [README](README.md) · [Features](docs/features.md) · [Development](docs/development.md)
 
-This document separates implemented features, simulator checks and real receiver validation. The current release is **0.11.2**, combining the EPG-key integration, EPGImport IPTV references and separate Dreambox/Vu+ builds. Completed implementation does not imply that every playback or physical-remote check has passed.
+This document separates implemented features, simulator checks and real receiver validation. The current release is **0.12.2**, adding interface localization and an EPG setup guide to the existing Dreambox/Vu+ builds. The previous hardware-tested installation baseline is **0.11.2**. Completed implementation does not imply that every playback or physical-remote check has passed.
 
 ## Release overview
 
@@ -19,7 +19,7 @@ This document separates implemented features, simulator checks and real receiver
 | 0.9 | Native catalog programme guide | Implemented and installed; further hardware checks pending |
 | 0.10 | Favorites and recents | Implemented and installed; further hardware checks pending |
 | 0.11 | M3U catch-up | Implemented and installed; picture/audio/seeking checks pending |
-| 0.12.2 | Interface localization and EPG setup guide | In development; receiver checks below |
+| 0.12.2 | Interface localization and EPG setup guide | Released; receiver checks below remain pending |
 | Future | Xtream and M3U movies/series | Planned |
 | 0.13 | Playback progress, watched flags and resume | Planned |
 
@@ -348,4 +348,4 @@ Local tests cover browser/TV language isolation, settings drafts, explicit langu
 - [ ] Install EPGImport separately, select the Dreaminator source and confirm a manual import populates native channel-list EPG.
 - [ ] Verify language selection and returning to the receiver language after closing/reopening Dreaminator.
 - [ ] Verify HD/FHD glyph coverage, Arabic shaping, RTL text and long translated labels on hardware, especially Hebrew, Arabic, Japanese, Chinese and Thai. Do not claim universal TV language support from dictionary tests.
-- [ ] Refresh published-version links and the printable installation guide only when the release is ready; 0.11.2 remains the documented released baseline.
+- [x] Refresh 0.12.2 release links and the printable installation guide; retain explicit hardware-validation limitations.

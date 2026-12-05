@@ -16,7 +16,7 @@ Xtream supports provider categories, account/subscription checks, TS or HLS outp
 
 Stalker/Ministra accepts the provider's portal address and MAC, plus optional login, password, serial number and Device ID. It loads genres, including hidden adult genres, and portal EPG. Temporary stream URLs are resolved when playback starts. A portal can provide a movie catalog even without live channels. Regular series, episodes embedded in VOD and Ministra `is_series` seasons are supported.
 
-## Interface languages (0.12.2 source builds)
+## Interface languages
 
 The web and TV interfaces include Russian, English, French, Portuguese, Spanish, Italian, German, Polish, Czech, Turkish, Hebrew, Arabic, Japanese, Chinese and Thai translations. The browser uses its own language by default; its language selector affects that browser only. **Settings → TV interface language → Save settings** changes the shared TV language; **Follow receiver language** uses the Enigma2 OSD language. Reopen the Dreaminator screen on TV after saving. Changing browser language preserves unsaved fields on the settings screen.
 
@@ -97,7 +97,7 @@ Optional TMDB integration supplies localized descriptions, ratings, cast photogr
 
 ## Current limits
 
-- Published 0.11.2 packages use Russian labels; 0.12.2 source builds include the interface languages described above. Documentation is in English.
+- Version 0.12.2 includes the interface languages described above; native TV text still needs receiver validation. Documentation is in English.
 - Receiver/image combinations beyond the documented Dreambox DM520 and Vu+ Uno 4K SE setups remain unverified.
 - Xtream/M3U movies and series, Xtream/Stalker archive integration, cross-source search and search history are planned.
 - Playback resume, watched tracking, automatic next episode and downloads are planned.

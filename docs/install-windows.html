@@ -43,14 +43,14 @@
 <p class="sub">Windows 10 or 11 · Dreambox DM520 / Vu+ Uno 4K SE</p>
 <p>Install Dreaminator on your receiver, then manage IPTV playlists and favorite channels from a browser. Playlist synchronization preserves your existing satellite bouquets.</p>
 <div class="address"><b>Receiver address:</b><span class="blank"></span><span class="port">:8088</span></div>
-<p class="note">Write the address from step 1 above. Replace RECEIVER-IP with it in the examples below. Application labels currently use Russian; this guide gives their English meaning.</p>
+<p class="note">Write the address from step 1 above. Replace RECEIVER-IP with it in the examples below. This guide uses English labels. Browser and TV languages can be set independently.</p>
 <h2>Before you start</h2>
 <ul>
-<li>Download <code>dreaminator_0.11.2_all.ipk</code> for DM520, or <code>dreaminator_0.11.2_vuuno4kse.ipk</code> for Vu+ Uno 4K SE, from <a href="https://github.com/4gray/dreaminator/releases/tag/v0.11.2">GitHub Releases</a>. Keep its full filename, including <code>.ipk</code>; Windows may hide that extension.</li>
+<li>Download <code>dreaminator_0.12.2_all.ipk</code> for DM520, or <code>dreaminator_0.12.2_vuuno4kse.ipk</code> for Vu+ Uno 4K SE, from <a href="https://github.com/4gray/dreaminator/releases/tag/v0.12.2">GitHub Releases</a>. Keep its full filename, including <code>.ipk</code>; Windows may hide that extension.</li>
 <li>A FAT32 USB drive, a Windows computer on the same network, the receiver remote and a tablet or phone.</li>
 <li>The receiver powered on or in standby, connected to the router.</li>
 </ul>
-<p class="note">Tested baseline: DM520, OpenHDF 6.4 build 137, Python 2.7.15. Recommended version: 0.11.2. Download the matching IPK from GitHub Releases. The historical 0.6.0 release lacks the DM520 startup fixes and newer catalog features. See the repository setup guide before choosing a package. The “all” package contains a MIPS executable for DM520; Vu+ Uno 4K SE / openATV 7.5 uses the separate vuuno4kse ARMv7 package, tested by the maintainer. They are not interchangeable.</p>
+<p class="note">Receiver baselines: DM520 / OpenHDF 6.4 / Python 2.7 and Vu+ Uno 4K SE / openATV 7.5. Version 0.12.2 passed automated tests; installation/upgrade and translated TV text still need hardware validation. The previous hardware-tested baseline is 0.11.2. The DM520 “all” IPK contains MIPS code; the Vu+ IPK contains ARMv7 code. They are not interchangeable.</p>
 <div class="step">
 <h2><span class="n">1</span>Find the receiver's network address</h2>
 <ol>
@@ -87,6 +87,7 @@
 <li>Open <b>Edge</b> or <b>Chrome</b>.</li>
 <li>Enter <code>http://RECEIVER-IP:8088</code> in the address bar, for example <code>http://192.168.1.45:8088</code>. Include <code>http://</code>.</li>
 <li>The <b>Dreaminator</b> page should appear. Use <b>Ctrl + D</b> to bookmark it.</li>
+<li>Choose the browser language in the header. To change the TV language, use <b>Settings → TV interface language → Save settings</b>, then reopen Dreaminator on the TV. <b>Follow receiver language</b> uses the receiver language.</li>
 </ol>
 <p class="note">The TV plugin shows the address and QR code under <b>MENU → Plugins → Dreaminator → Settings</b>. If Dreaminator is missing, use <b>MENU → Shutdown → Restart GUI</b>. With no configured sources, the plugin opens its settings screen directly.</p>
 <p class="note">If the page does not load, recheck the IP address and that both devices are on the same network. Wait for receiver startup and try again. Keep port 8088 on your trusted home network: the web interface has no login.</p>
@@ -113,7 +114,7 @@
 <li>Enable <b>Automatic import</b> at <b>05:00</b>, after Dreaminator's overnight refresh.</li>
 <li>Press <b>yellow</b> for a manual import to populate programmes now.</li>
 </ol>
-<p class="note">The catalog also has its own guide. Native channel-list/infobar EPG uses EPGImport; unselected catalog channels can still have programme information.</p>
+<p class="note">EPGImport is optional and is not installed automatically. The catalog also has its own guide. Native channel-list/infobar EPG uses EPGImport; unselected catalog channels can still have programme information.</p>
 </div>
 <h2 class="page-break">Troubleshooting</h2>
 <div class="step">
@@ -138,7 +139,7 @@
 <pre>/etc/init.d/dreaminator restart
 tail -n 100 /tmp/dreaminator.log</pre>
 </div>
-<p class="foot">Dreaminator · English installation guide · https://github.com/4gray/dreaminator<br>Recommended version: 0.11.2. Always check the package version and compatibility before installation.</p>
+<p class="foot">Dreaminator · English installation guide · https://github.com/4gray/dreaminator<br>Version: 0.12.2. Always check the package version and compatibility before installation.</p>
 
 </body>
 </html>

@@ -1,8 +1,8 @@
 # Changelog
 
-All notable changes to Dreaminator are documented in this file. The 0.12.0 and 0.12.1 entries describe development iterations included in the upcoming 0.12.2, not published releases; 0.12.2 supersedes their language synchronization and mandatory EPGImport behavior.
+All notable changes to Dreaminator are documented in this file. The 0.12.0 and 0.12.1 entries describe development iterations included in 0.12.2, not published releases; 0.12.2 supersedes their language synchronization and mandatory EPGImport behavior.
 
-## [0.12.2] - Unreleased
+## [0.12.2] - 2026-12-05
 
 ### Changed
 - Browser language is local to each browser. A separate TV language setting is saved explicitly; auto follows the receiver's OSD language.

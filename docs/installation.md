@@ -6,7 +6,9 @@
 
 The tested configuration is **Dreambox DM520 with OpenHDF 6.4 build 137**, Linux 3.4, Python 2.7.15 and the FullHDLine 1920×1080 skin. This is a compatibility baseline, not a recommendation to replace a working receiver image.
 
-Download **0.11.2** from [GitHub Releases](https://github.com/4gray/dreaminator/releases/tag/v0.11.2), or build it from source with `make ipk` (DM520) or `make ipk-vuuno4kse` (Vu+) using Go 1.26.10 or newer. The older GitHub release **0.6.0 does not include the DM520 startup fixes, TV catalog or catch-up**. Check the version before installing a downloaded package.
+Download **0.12.2** from [GitHub Releases](https://github.com/4gray/dreaminator/releases/tag/v0.12.2), or build it from source with `make ipk` (DM520) or `make ipk-vuuno4kse` (Vu+) using Go 1.26.10 or newer. The older GitHub release **0.6.0 does not include the DM520 startup fixes, TV catalog or catch-up**. Check the version before installing a downloaded package.
+
+Version 0.12.2 has passed automated tests and package checks. Installation/upgrade and translated TV text on physical receivers remain unverified; 0.11.2 is the previous hardware-tested baseline. Back up `/etc/dreaminator/` and `/etc/enigma2/` before upgrading.
 
 The default package contains a **Linux MIPS little-endian, soft-float** executable. Its `_all.ipk` filename and `Architecture: all` package field do not make it a universal binary. Other MIPS Enigma2 receivers and images are unverified. A separate ARMv7 package targets **Vu+ Uno 4K SE / openATV 7.5**; see below. Other ARM/ARM64 receivers, stock DreamOS and other package managers are unverified.
 
@@ -24,14 +26,14 @@ Dreaminator runs a local HTTP service on port **8088** without a login. Keep it 
 
 ## Install the package
 
-Download the IPK matching your receiver from [GitHub Releases](https://github.com/4gray/dreaminator/releases/tag/v0.11.2), or build it from source. Both packages include the same catalog and plugin artwork:
+Download the IPK matching your receiver from [GitHub Releases](https://github.com/4gray/dreaminator/releases/tag/v0.12.2), or build it from source. Both packages include the same catalog and plugin artwork:
 
 | Receiver | Package | CPU |
 | --- | --- | --- |
-| Dreambox DM520 / OpenHDF 6.4 | `dreaminator_0.11.2_all.ipk` | MIPS little-endian, soft-float |
-| Vu+ Uno 4K SE / openATV 7.5 | `dreaminator_0.11.2_vuuno4kse.ipk` | 32-bit ARMv7 |
+| Dreambox DM520 / OpenHDF 6.4 | `dreaminator_0.12.2_all.ipk` | MIPS little-endian, soft-float |
+| Vu+ Uno 4K SE / openATV 7.5 | `dreaminator_0.12.2_vuuno4kse.ipk` | 32-bit ARMv7 |
 
-Download `SHA256SUMS` alongside the IPK. On Linux run `sha256sum --ignore-missing -c SHA256SUMS`; on macOS run `shasum -a 256 -c SHA256SUMS` after downloading all listed assets. On Windows use `Get-FileHash .\dreaminator_0.11.2_all.ipk -Algorithm SHA256` (substitute the Vu+ filename as needed) and compare it with the matching line in `SHA256SUMS`.
+Download `SHA256SUMS` alongside the IPK. On Linux run `sha256sum --ignore-missing -c SHA256SUMS`; on macOS run `shasum -a 256 -c SHA256SUMS` after downloading all listed assets. On Windows use `Get-FileHash .\dreaminator_0.12.2_all.ipk -Algorithm SHA256` (substitute the Vu+ filename as needed) and compare it with the matching line in `SHA256SUMS`.
 
 ### USB drive
 
@@ -41,7 +43,7 @@ Download `SHA256SUMS` alongside the IPK. On Linux run `sha256sum --ignore-missin
 4. Select the USB drive and the Dreaminator package, then confirm installation.
 5. Accept the **GUI restart** so Enigma2 discovers the plugin.
 
-For a more detailed Windows walkthrough for the published 0.11.2 packages, see the [printable HTML guide](install-windows.html) or [PDF guide](Dreaminator-install-Windows.pdf). Menu names vary between images. Version 0.11.2 uses Russian labels; source builds of 0.12.2 add the language settings below.
+For a more detailed Windows walkthrough for the published 0.12.2 packages, see the [printable HTML guide](install-windows.html) or [PDF guide](Dreaminator-install-Windows.pdf). Menu names vary between images. Version 0.12.2 includes the independent browser and TV language settings below.
 
 ### SSH from a source checkout
 
@@ -58,7 +60,7 @@ Replace the example address with your receiver's IP or hostname. This builds the
 Download the matching release package, or build it with `make ipk` for DM520. Copy it to `/tmp` using your preferred transfer tool, then run on the receiver:
 
 ```sh
-opkg install /tmp/dreaminator_0.11.2_all.ipk
+opkg install /tmp/dreaminator_0.12.2_all.ipk
 ```
 
 The service starts immediately and on subsequent boots. Restart the Enigma2 GUI to load the plugin. Installing over an earlier version retains playlists and lists; back up `/etc/dreaminator/` and `/etc/enigma2/` before upgrading.
@@ -67,25 +69,25 @@ The service starts immediately and on subsequent boots. Restart the Enigma2 GUI 
 
 This target is for the **32-bit ARMv7** Uno 4K SE (`vuuno4kse`). The reference receiver reports openATV 7.5 dated 29 December 2024, with the MetrixHD 1280×720 skin. The maintainer has confirmed testing on this receiver. HD assets are included. This does not certify other Vu+ models, images, codecs or provider streams. You do not need to reflash openATV to try the package.
 
-Build `dreaminator_0.11.2_vuuno4kse.ipk` using Go 1.26.10 or newer. The prebuilt package is available from [GitHub Releases](https://github.com/4gray/dreaminator/releases/tag/v0.11.2):
+Build `dreaminator_0.12.2_vuuno4kse.ipk` using Go 1.26.10 or newer. The prebuilt package is available from [GitHub Releases](https://github.com/4gray/dreaminator/releases/tag/v0.12.2):
 
 ```sh
 make ipk-vuuno4kse
 ```
 
-Use **`dist/dreaminator_0.11.2_vuuno4kse.ipk`**. The `_all.ipk` file is the Dreambox MIPS build and cannot run on this Vu+. ARM and MIPS binaries are built into separate paths, and both IPKs can coexist in `dist/`. The ordinary `make deploy` still targets DM520/MIPS, even if you change `HOST`; it does not select the ARM package.
+Use **`dist/dreaminator_0.12.2_vuuno4kse.ipk`**. The `_all.ipk` file is the Dreambox MIPS build and cannot run on this Vu+. ARM and MIPS binaries are built into separate paths, and both IPKs can coexist in `dist/`. The ordinary `make deploy` still targets DM520/MIPS, even if you change `HOST`; it does not select the ARM package.
 
 For USB installation, copy the `_vuuno4kse.ipk` file to a FAT32 drive and follow the local-extension steps above. For SSH installation, copy that file to the receiver's `/tmp/` and run:
 
 ```sh
-opkg install /tmp/dreaminator_0.11.2_vuuno4kse.ipk
+opkg install /tmp/dreaminator_0.12.2_vuuno4kse.ipk
 ```
 
 Restart the **Enigma2 GUI** from the receiver's menu. Open **Plugins → Dreaminator**, then use the shown address on your phone/tablet (`http://<receiver-address>:8088`). OpenWebif is required; install EPGImport if you want the guide in native bouquets/infobar. Before updating an existing installation, back up `/etc/dreaminator/` and `/etc/enigma2/` as described above.
 
 After installing or updating, check:
 
-1. The web interface opens and reports version `0.11.2`.
+1. The web interface opens and reports version `0.12.2`.
 2. The TV catalog fits the 1280×720 screen; arrows, OK, Back and color keys work.
 3. A known live channel plays, and Back returns to the catalog correctly. If your provider has VOD, also test opening a movie/episode and returning from it.
 4. **Send to TV** creates the expected bouquet; test EPG import if EPGImport is installed.
@@ -201,7 +203,9 @@ The native fallback defaults to `Infobar/openSingleServiceEPG`. If the previous 
 
 The EPG entry has its own `plugin/DreaminatorEPG` folder so OpenHDF's per-folder numbering does not replace existing catalog hotkeys. Restart the GUI after installing a new plugin or keymap.
 
-## Interface languages (0.12.2 source builds)
+<a id="interface-languages-0122-source-builds"></a>
+
+## Interface languages
 
 The language selector in the web header and **Settings → Browser language** affects only the current browser. **Auto** follows the browser language. Opening the app on another phone does not change the TV language.
 
@@ -209,4 +213,4 @@ To change the language for everyone watching TV, choose **Settings → TV interf
 
 Hebrew/Arabic RTL layout is available in the web interface. Native TV rendering of Hebrew, Arabic, Japanese, Chinese and Thai still needs verification on the supported images: bundled Geist fonts do not cover those scripts, so the receiver's fallback fonts are required. If text is missing, choose a supported language from the browser. The TV search keyboard still provides Russian, Latin and numeric layouts. Programme and provider text is not translated; TMDB descriptions have a separate language setting.
 
-EPGImport remains optional, including in 0.12.2 source builds. The package suggests it but does not install or require it automatically, preserving USB/offline installation when a firmware feed is unavailable. Install it separately through the receiver's plugin manager when you want the guide in native channel lists and the infobar, then follow the EPG setup steps above. Dreaminator's own catalog guide does not require EPGImport.
+EPGImport remains optional, including in 0.12.2. The package suggests it but does not install or require it automatically, preserving USB/offline installation when a firmware feed is unavailable. Install it separately through the receiver's plugin manager when you want the guide in native channel lists and the infobar, then follow the EPG setup steps above. Dreaminator's own catalog guide does not require EPGImport.
