@@ -56,7 +56,7 @@ On the TV, use your remote to see what's on, check the programme guide, or open 
 3. **Open** `http://<receiver-address>:8088` on your tablet, or scan the QR code in **Menu → Plugins → Dreaminator → Settings**.
 4. **Add a source**, choose channels or groups, and select **Send to TV**. The TV catalog can browse your source independently of bouquet selection.
 
-The app currently uses Russian labels; the previews above use English.
+The published 0.11.2 packages use Russian labels. The upcoming 0.12.2 source includes 15 interface languages, with separate browser and TV language settings. [Language setup and TV limitations →](docs/installation.md#interface-languages-0122-source-builds)
 
 **[Full setup and troubleshooting](docs/installation.md)** · **[Windows walkthrough (PDF)](docs/Dreaminator-install-Windows.pdf)** · **[Vu+ installation](docs/installation.md#vu-uno-4k-se--openatv-75)**
 

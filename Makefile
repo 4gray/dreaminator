@@ -1,4 +1,4 @@
-VERSION ?= 0.11.2
+VERSION ?= 0.12.2
 HOST    ?= dm520.fritz.box
 # Old Dreambox images ship an old Dropbear that only speaks ssh-rsa.
 SSH_OPTS ?= -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o StrictHostKeyChecking=accept-new
@@ -21,12 +21,13 @@ test:
 	go vet ./...
 	go test ./...
 	node --test web/*.test.mjs
+	python3 tools/test_release_tag.py
 
 ## web-test: isolated responsive browser regression (requires Chrome and npx)
 web-test:
 	mkdir -p dist/web-test
 	go build -o dist/web-test/dreaminator ./cmd/dreaminator
-	DREAMINATOR_WEB_BINARY=dist/web-test/dreaminator node --test web/responsive.test.mjs
+	DREAMINATOR_WEB_BINARY=dist/web-test/dreaminator node --test web/responsive.test.mjs web/language.test.mjs
 
 ## box: cross-compile for the DM520 (Broadcom MIPS, little endian)
 box:
