@@ -104,6 +104,7 @@ Optional TMDB integration supplies localized descriptions, ratings, cast photogr
 - Manual EPG matching and `.xz` guides are not available.
 - There is no transcoding or media proxy. Containers, codecs, audio, subtitles and seeking depend on Enigma2 and the provider. DASH is unverified.
 - The web interface is intended for a trusted local network and has no login.
+- With Dreaminator on several receivers in one network, the page header lets you switch between them. Both need this version and the same subnet; discovery uses UDP port 8088, and a receiver in deep standby is not listed.
 
 ## Archive from receiver bouquets
 

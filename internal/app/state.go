@@ -35,6 +35,8 @@ type Config struct {
 	// PiconCandidates overrides the folders searched for picons (tests, dev).
 	PiconCandidates []string
 	Version         string
+	// Discover: answer and ask other Dreaminator receivers on the home network.
+	Discover bool
 	// TMDB API and picture CDN bases; empty means the real ones (tests use fakes).
 	TMDBAPIBase   string
 	TMDBImageBase string
@@ -53,6 +55,7 @@ type Settings struct {
 	Picons        bool   `json:"picons"`             // channel logos as Enigma2 picons
 	PiconDir      string `json:"piconDir"`           // "" = find the folder Enigma2 uses
 	Language      string `json:"language,omitempty"` // active UI language code, e.g. "fr", "pt", "en"
+	ReceiverName  string `json:"receiverName"`       // "" = the model, see ReceiverName()
 }
 
 // NormalizeLanguage maps a locale/language tag (like "fr-FR", "pt_BR", "iw")
@@ -189,6 +192,8 @@ type App struct {
 	log *log.Logger
 	bg  context.Context
 
+	peerID string // tells our own broadcast from another receiver
+
 	mu       sync.Mutex
 	st       State
 	channels map[string][]playlist.Channel // by source id
@@ -216,6 +221,7 @@ func New(cfg Config, defaults Settings, logger *log.Logger) (*App, error) {
 		cfg:      cfg,
 		log:      logger,
 		bg:       context.Background(),
+		peerID:   newPeerID(),
 		channels: map[string][]playlist.Channel{},
 		index:    map[string]map[string]int{},
 		stalkers: map[string]*stalkerEntry{},
@@ -401,13 +407,16 @@ type StateView struct {
 	EPGImportInstalled bool          `json:"epgImportInstalled"`
 	Picons             PiconStatus   `json:"picons"`
 	TabletURL          string        `json:"tabletUrl,omitempty"`
+	ReceiverName       string        `json:"receiverName"`
 }
 
 func (a *App) View() StateView {
 	urls := a.TabletURLs()
+	name := a.ReceiverName()
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	v := StateView{
+		ReceiverName:       name,
 		Version:            a.cfg.Version,
 		Sources:            make([]*Source, len(a.st.Sources)),
 		Settings:           a.st.Settings,

@@ -153,7 +153,7 @@ test('channel names and actions remain usable across viewport sizes', { skip: !b
     if (width <= 640) {
       assert.equal(presentation.logos, 0, 'phone logos consume name space');
       assert.equal(presentation.menus, refs.length);
-      assert.ok(presentation.fullyVisible >= 7, 'phone should show at least seven fixture channels');
+      assert.ok(presentation.fullyVisible >= 7, `phone should show at least seven fixture channels, not ${presentation.fullyVisible}`);
       await menuOpen('.row:last-child');
       assert.equal(await evaluate(`(() => {const r=document.querySelector('.channel-secondary:popover-open').getBoundingClientRect();return r.x>=0 && r.right<=innerWidth && r.y>=document.querySelector('.topbar').getBoundingClientRect().bottom && r.bottom<=document.querySelector('.nav').getBoundingClientRect().top;})()`), true, 'last-row menu stays within usable viewport');
       await browser('press', 'Escape');
@@ -161,8 +161,8 @@ test('channel names and actions remain usable across viewport sizes', { skip: !b
       assert.equal(await evaluate('document.activeElement.matches(".row:last-child .channel-menu-toggle")'), true, 'Escape restores menu trigger focus');
     } else {
       assert.equal(presentation.logos, refs.length, 'tablet/desktop logos retained');
-      assert.equal(presentation.menus, 0, 'tablet/desktop actions stay inline');
-      assert.equal(presentation.inline, 3);
+      assert.equal(presentation.menus, refs.length, 'rare actions share one menu at every width');
+      assert.equal(presentation.inline, 3, 'watch, remove and the menu');
     }
     if ([390, 768, 1440].includes(width)) await screenshot(`favorites-${width}`);
     if (width === 390) {
@@ -185,7 +185,7 @@ test('channel names and actions remain usable across viewport sizes', { skip: !b
   await browser('set', 'viewport', '390', '844');
   await open('lists/demo-missing', '.missing');
   await menuOpen();
-  assert.deepEqual(await evaluate('[...document.querySelector(".channel-secondary:popover-open").querySelectorAll("button")].map(e=>e.textContent)'), ['Убрать из списка']);
+  assert.deepEqual(await evaluate('[...document.querySelector(".channel-secondary:popover-open").querySelectorAll("button")].map(e=>e.textContent)'), ['В самое начало', 'Выше', 'Ниже', 'Убрать из списка']);
   await browser('press', 'Escape');
   await menuClosed();
   await open('channels/demo-source/Открытия%20и%20истории', '.list > .row');
@@ -198,10 +198,8 @@ test('channel names and actions remain usable across viewport sizes', { skip: !b
   await browser('wait', '--fn', 'document.querySelectorAll(".list > .row").length === 1');
   await layout(390, true);
   await menuOpen();
-  assert.equal(await evaluate('document.activeElement.textContent'), 'На ТВВключить на ТВ');
-  await browser('press', 'Tab');
-  assert.equal(await evaluate('document.activeElement.title'), 'Проверить поток');
-  await browser('click', '.channel-secondary:popover-open button[title="Проверить поток"]');
+  assert.equal(await evaluate('document.activeElement.title'), 'Проверить канал');
+  await browser('click', '.channel-secondary:popover-open button[title="Проверить канал"]');
   await browser('wait', '.modal .form-error');
   await menuClosed();
   assert.equal(await evaluate('document.activeElement.closest(".modal") !== null'), true, 'probe dialog receives focus');
@@ -210,9 +208,7 @@ test('channel names and actions remain usable across viewport sizes', { skip: !b
   await browser('press', 'Escape');
   assert.equal(await evaluate('document.activeElement.matches(".channel-menu-toggle")'), true);
 
-  await menuOpen();
-  await browser('click', '.channel-secondary:popover-open button:first-child');
-  await menuClosed();
+  await browser('click', '.row:first-child .watch');
   await browser('wait', '.toast.show.error');
 
   await open('lists/demo-favorites', '.list > .row');
@@ -230,6 +226,24 @@ test('channel names and actions remain usable across viewport sizes', { skip: !b
   await browser('wait', '--fn', `document.querySelector('.sortable-item').dataset.id === ${JSON.stringify(before[0])}`);
   await browser('wait', '--fn', 'document.activeElement.matches(".row:nth-child(2) .grip")');
   assert.equal((await (await fetch(`${base}/api/state`)).json()).bouquets[0].channels[0].id, before[0].split('/')[1], 'keyboard order persisted');
+  // The same move without dragging, and removal that can be taken back.
+  const order = async () => (await (await fetch(`${base}/api/state`)).json()).bouquets[0].channels.map((c) => c.id);
+  const start = await order();
+  await menuOpen('.row:nth-child(4)');
+  await browser('click', '.channel-secondary:popover-open button:nth-child(1)');
+  await browser('wait', '--fn', `document.querySelector('.sortable-item').dataset.id.endsWith(${JSON.stringify(start[3])})`);
+  await browser('wait', '--fn', `fetch('/api/state').then(r=>r.json()).then(s=>s.bouquets[0].channels[0].id === ${JSON.stringify(start[3])})`);
+  const moved = await order();
+  await menuOpen('.row:nth-child(2)');
+  await browser('click', '.channel-secondary:popover-open .danger');
+  await browser('wait', '--fn', `document.querySelectorAll('.channel-row').length === ${refs.length - 1}`);
+  await browser('click', '.toast button');
+  await browser('wait', '--fn', `document.querySelectorAll('.channel-row').length === ${refs.length}`);
+  assert.deepEqual(await order(), moved, 'undo puts the channel back where it was');
+  await menuOpen('.row:first-child');
+  await browser('click', '.channel-secondary:popover-open button:nth-child(3)');
+  await browser('wait', '--fn', `fetch('/api/state').then(r=>r.json()).then(s=>s.bouquets[0].channels[1].id === ${JSON.stringify(start[3])})`);
+  await open('lists/demo-favorites', '.list > .row');
   await delayOrders(1500);
   await browser('focus', '.row:first-child .grip');
   await browser('press', 'ArrowDown');
@@ -296,10 +310,10 @@ test('channel names and actions remain usable across viewport sizes', { skip: !b
   await menuOpen();
   await browser('set', 'viewport', '768', '1024');
   await menuClosed();
-  await browser('wait', '--fn', '!document.querySelector(".channel-menu-toggle") && document.querySelector(".channel-secondary").getAttribute("popover") === null');
+  await browser('wait', '--fn', 'document.querySelector(".row:first-child > .row-actions > .danger") !== null');
   await layout(768, true);
   await browser('set', 'viewport', '390', '844');
-  await browser('wait', '.channel-menu-toggle');
+  await browser('wait', '--fn', 'document.querySelector(".row:first-child > .row-actions > .danger") === null');
   await menuOpen();
   await open('lists', '.list-card');
   await menuClosed();

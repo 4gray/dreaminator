@@ -2,6 +2,20 @@
 
 All notable changes to Dreaminator are documented in this file. The 0.12.0 and 0.12.1 entries describe development iterations included in 0.12.2, not published releases; 0.12.2 supersedes their language synchronization and mandatory EPGImport behavior.
 
+## [Unreleased]
+
+### Added
+- Receiver switcher in the page header. When the page opens, Dreaminator asks the local network once (UDP broadcast, port 8088) whether other receivers run Dreaminator and links to their own pages. It appears only if one answers. A receiver name can be set in Settings.
+- Undo after removing a channel from a list or adding a whole group.
+- "Move to top / up / down" in the channel menu, so reordering no longer needs dragging.
+
+### Changed
+- Clearer web interface: higher contrast, larger text, watch button on every phone row, labelled "Add" / "In list" buttons, rarely used settings folded under "Advanced", unsaved settings kept while navigating.
+- The add-to list picker stays visible while scrolling a group.
+
+### Fixed
+- The header showed the current programme, or "N/A", as if it were the channel.
+
 ## [0.12.2] - 2026-12-05
 
 ### Changed

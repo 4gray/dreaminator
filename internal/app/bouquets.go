@@ -153,6 +153,7 @@ func (a *App) UpdateSettings(s Settings) error {
 	langInput := strings.TrimSpace(s.Language)
 	s.normalize()
 	s.WebifURL = strings.TrimRight(strings.TrimSpace(s.WebifURL), "/")
+	s.ReceiverName = cleanPeerName(s.ReceiverName)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	prev := a.st.Settings

@@ -12,8 +12,8 @@ const DEFAULT_STRINGS = {
   rc_read_failed: 'Не удалось прочитать букеты ресивера: {msg}',
   rc_reloaded: 'Списки обновлены на телевизоре',
   rc_retry_reload: 'Повторить обновление на ТВ',
-  receiver_bouquets: 'Букеты ресивера',
-  rc_section_hint: 'Существующие списки из OpenWebif и других плагинов. Откройте букет для редактирования или создания своей копии.',
+  receiver_bouquets: 'Другие списки на телевизоре',
+  rc_section_hint: 'Списки со спутника и от других плагинов. На ресивере их называют букетами.',
   rename_aria: 'Переименовать {name}',
   delete_aria: 'Удалить {name}',
   rc_has_draft: ' · есть черновик',
@@ -130,7 +130,7 @@ export function receiverUI({ h, api, icon, grip, makeSortable, go, render, toast
               h('div', { class: 'row-title' }, b.name),
               h('div', { class: 'row-sub' }, b.error || `${entries(b.count)}${drafts.has(b.id) && changed(drafts.get(b.id)) ? t('rc_has_draft') : ''}`)), icon('chevron')),
           !b.error && h('button', { class: 'icon-btn', 'aria-label': t('rename_aria', { name: b.name }), onclick: () => rename(b) }, icon('edit')),
-          h('button', { class: 'icon-btn danger', 'aria-label': t('delete_aria', { name: b.name }), onclick: async () => {
+          h('button', { class: 'icon-btn', 'aria-label': t('delete_aria', { name: b.name }), onclick: async () => {
             if (!await confirmRemove(b)) return;
             await remove(b);
             render();
@@ -191,7 +191,7 @@ export function receiverUI({ h, api, icon, grip, makeSortable, go, render, toast
       const saveBtn = h('button', { class: 'btn btn-good', disabled: d.busy || !dirty, onclick: save }, icon('send'), d.busy ? t('saving') : t('rc_save_to_tv'));
       const status = h('span', { class: 'hint' }, dirty ? t('rc_draft_dirty') : t('rc_all_saved'));
       const copyBtn = h('button', { class: 'btn', disabled: d.busy || dirty, onclick: copy }, icon('plus'), t('rc_create_copy'));
-      const undoBtn = h('button', { class: 'btn', disabled: d.busy || dirty || !d.saved.canUndo, onclick: undo }, icon('back'), t('rc_undo_btn'));
+      const undoBtn = h('button', { class: 'btn', disabled: d.busy || dirty || !d.saved.canUndo, onclick: undo }, icon('undo'), t('rc_undo_btn'));
       const nameInput = h('input', { id: 'receiver-name', type: 'text', value: d.name, maxlength: 512, disabled: d.busy, oninput: (e) => {
         d.name = e.target.value;
         const dirty = changed(d);
@@ -201,7 +201,7 @@ export function receiverUI({ h, api, icon, grip, makeSortable, go, render, toast
         status.textContent = dirty ? t('rc_draft_dirty') : t('rc_all_saved');
       } });
       const rows = h('div', { class: 'list', inert: d.busy }, d.channels.map((c) =>
-        h('div', { class: 'row sortable-item', 'data-id': c.id }, grip(),
+        h('div', { class: 'row sortable-item', 'data-id': c.id }, grip(c.name),
           h('div', { class: 'row-main' }, h('div', { class: 'row-title' }, c.name),
             c.kind !== 'channel' && h('div', { class: 'row-sub' }, c.kind === 'marker' ? t('rc_marker') : t('rc_nested'))),
           h('button', { class: 'icon-btn danger', disabled: d.busy, 'aria-label': t('remove_aria', { name: c.name }), onclick: () => {

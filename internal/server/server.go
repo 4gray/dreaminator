@@ -37,6 +37,9 @@ func New(a *app.App, static fs.FS) http.Handler {
 	mux.HandleFunc("GET /api/box", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, a.Box(r.Context()))
 	})
+	mux.HandleFunc("GET /api/peers", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, a.Peers(r.Context()))
+	})
 	// The on-TV Enigma2 plugin: status, a QR code for the tablet, and the
 	// "refresh everything" button.
 	mux.HandleFunc("GET /api/summary", func(w http.ResponseWriter, r *http.Request) {

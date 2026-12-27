@@ -99,13 +99,23 @@ type BoxStatus struct {
 
 func (w WebIf) Status(ctx context.Context) (BoxStatus, error) {
 	var raw struct {
-		InStandby   any    `json:"inStandby"`
-		CurrentName string `json:"currservice_name"`
+		InStandby any    `json:"inStandby"`
+		Station   string `json:"currservice_station"`
+		Programme string `json:"currservice_name"`
 	}
 	if err := w.get(ctx, "/api/statusinfo", nil, 5*time.Second, &raw); err != nil {
 		return BoxStatus{}, err
 	}
-	return BoxStatus{Standby: fmt.Sprint(raw.InStandby) == "true", Current: raw.CurrentName}, nil
+	st := BoxStatus{Standby: fmt.Sprint(raw.InStandby) == "true"}
+	// OpenWebif puts the programme into "name" and the channel into "station".
+	// Without a guide it says "N/A"; for an unnamed stream it gives the URL.
+	for _, name := range []string{raw.Station, raw.Programme} {
+		if name != "" && name != "N/A" && !strings.Contains(name, "://") {
+			st.Current = name
+			break
+		}
+	}
+	return st, nil
 }
 
 // Zap switches the TV to ref, waking the receiver from standby first.

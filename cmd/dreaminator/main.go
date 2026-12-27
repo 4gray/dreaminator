@@ -63,7 +63,7 @@ func main() {
 	}
 	logger := log.New(out, "", log.LstdFlags)
 
-	_, port, err := net.SplitHostPort(*listen)
+	host, port, err := net.SplitHostPort(*listen)
 	if err != nil {
 		logger.Fatalf("неверный -listen: %v", err)
 	}
@@ -81,6 +81,8 @@ func main() {
 		PublicURL:    *publicURL,
 		Port:         port,
 		Version:      version,
+		// A local-only service has no address to offer other receivers.
+		Discover: host != "localhost" && !net.ParseIP(host).IsLoopback(),
 	}
 	if *piconDir != "" {
 		cfg.PiconCandidates = []string{*piconDir}

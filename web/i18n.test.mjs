@@ -146,7 +146,7 @@ test('formatting helpers and receiverUI localize into target languages', async (
       entriesWord: (n) => i18n.entriesWord(n, 'fr'),
     });
     const listEl = await ui.list();
-    assert.match(listEl.textContent, /Bouquets du récepteur/);
+    assert.match(listEl.textContent, /Autres listes sur la TV/);
     assert.match(listEl.textContent, /2 entrées/);
   } finally {
     if (prevWin === undefined) delete globalThis.window;

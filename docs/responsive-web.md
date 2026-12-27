@@ -13,6 +13,8 @@ This focused audit and adaptation preserves the existing Russian interface, colo
 
 No provider configuration or receiver/plugin behavior is changed.
 
+> Update: since the clearer-interface change the "⋯" menu holds rare actions (move, check channel) at every width, watch stays on the row on phones too, and tablet and desktop screenshots below show the earlier look.
+
 The compact layout applies only through 640 CSS pixels. Tablet and desktop keep their existing logos and inline actions; their verification screenshots are byte-for-byte identical to the previous PR revision. Browsers without native popovers retain the earlier layout and inline actions. The menu closes on outside interaction, Escape, scrolling, resizing, navigation or a selected action; it stays above the bottom navigation and send panel. Opening the probe dialog moves focus into the dialog and closing it restores focus to the menu trigger. Membership edits, reordering and Send to TV run in sequence. Reordering uses current membership so pending additions/removals survive stale visible rows. Local receiver drafts update immediately.
 
 ## Verification

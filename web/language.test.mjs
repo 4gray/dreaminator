@@ -59,12 +59,12 @@ test('browser language leaves TV settings alone and preserves unsaved settings',
   await browser('select', '#lang-select', 'en');
   assert.equal((await settings()).language, 'ru', 'explicit browser selection must remain local');
 
-  await evaluate(`const player = document.querySelector('#tv-language').closest('.section-card').nextElementSibling.querySelector('select');
+  await evaluate(`const player = document.querySelector('#tv-player');
     player.value = '5002'; player.dispatchEvent(new Event('change', { bubbles: true }));`);
   await browser('select', '#tv-language', 'fr');
   await browser('select', '#lang-select', 'de');
   assert.equal(await evaluate('document.querySelector("#tv-language").value'), 'fr');
-  assert.equal(await evaluate('document.querySelector("#tv-language").closest(".section-card").nextElementSibling.querySelector("select").value'), '5002');
+  assert.equal(await evaluate('document.querySelector("#tv-player").value'), '5002');
   assert.equal((await settings()).serviceType, 4097, 'draft is not saved by language selection');
   assert.equal((await settings()).language, 'ru');
   await browser('click', '#save-settings');

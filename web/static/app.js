@@ -39,7 +39,18 @@ function h(tag, props, ...children) {
     if (c == null || c === false) continue;
     el.append(c instanceof Node ? c : String(c));
   }
+  if (props?.class === 'field') linkLabel(el);
   return el;
+}
+
+// A form field names its control for taps on the label and screen readers.
+let fieldID = 0;
+function linkLabel(field) {
+  const label = field.querySelector(':scope > label');
+  const control = field.querySelector(':scope > input, :scope > select');
+  if (!label || !control || label.contains(control)) return;
+  control.id ||= `field-${++fieldID}`;
+  label.setAttribute('for', control.id);
 }
 
 const ICONS = {
@@ -64,6 +75,11 @@ const ICONS = {
   send: '<path d="M4 12l16-8-6 16-2.5-6.5z"/>',
   pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  top: '<path d="M5 4h14M12 20V9M6.5 14L12 8.5l5.5 5.5"/>',
+  undo: '<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11H9"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   more: '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
 };
 
@@ -107,6 +123,7 @@ function paintLanguageSelect(select, compact = false) {
     ...LANGUAGES.map((l) => h('option', { value: l.code, selected: pref === l.code }, l.label)),
   );
   select.setAttribute('aria-label', t('ui_language'));
+  if (compact) $('#lang-code').replaceChildren(icon('globe'), currentLang().toUpperCase());
 }
 
 async function onLanguageChange(nextPref) {
@@ -115,6 +132,7 @@ async function onLanguageChange(nextPref) {
   applyDocumentLanguage(lang);
   paintLanguageSelect($('#lang-select'), true);
   renderBoxStatus();
+  renderReceiver();
   renderChrome();
   if (S) await render();
 }
@@ -232,40 +250,67 @@ function renderBoxStatus() {
   if (lastBox.offline) {
     el.replaceChildren(h('i', { class: 'dot bad' }), h('span', {}, t('dreaminator_offline')));
   } else if (lastBox.ok) {
-    const what = lastBox.standby
-      ? t('box_standby')
-      : lastBox.current ? t('box_current', { current: lastBox.current }) : t('box_online');
-    el.replaceChildren(h('i', { class: 'dot ok' }), h('span', {}, t('box_status', { what })));
+    const text = !lastBox.standby && lastBox.current
+      ? t('now_on_tv', { name: lastBox.current })
+      : t('box_status', { what: t(lastBox.standby ? 'box_standby' : 'box_online') });
+    el.replaceChildren(h('i', { class: 'dot ok' }), h('span', { title: text }, text));
   } else {
     el.replaceChildren(h('i', { class: 'dot bad' }), h('span', { title: lastBox.error }, t('box_offline')));
   }
 }
 
-async function pollBox() {
+async function refreshBox() {
   try {
     lastBox = await api.get('/api/box');
   } catch {
     lastBox = { offline: true };
   }
   renderBoxStatus();
+}
+
+async function pollBox() {
+  await refreshBox();
   setTimeout(pollBox, 20000);
+}
+
+// Every receiver serves its own copy of this page, so choosing another one is
+// a plain link. With a single receiver at home the header stays as it was.
+let peers = [];
+function renderReceiver() {
+  const el = $('#receiver');
+  if (!S || !peers.length) { el.replaceChildren('Dreaminator'); return; }
+  el.replaceChildren(h('details', { class: 'receivers' },
+    h('summary', { 'aria-label': `${S.receiverName}. ${t('switch_receiver')}` }, h('span', {}, S.receiverName), icon('chevron')),
+    h('div', { class: 'receivers-menu' },
+      h('p', {}, t('switch_receiver')),
+      h('div', { class: 'receiver-item', 'aria-current': 'true' }, icon('check'), h('span', {}, S.receiverName)),
+      peers.map((p) => h('a', { class: 'receiver-item', href: p.url }, icon('tv'), h('span', {}, p.name))))));
+}
+
+async function findPeers() {
+  try { peers = await api.get('/api/peers'); } catch { return; /* the switcher simply stays away */ }
+  renderReceiver();
 }
 
 // ---------------------------------------------------------------- ui chrome
 
 let toastTimer;
-function toast(msg, kind = '') {
+function toast(msg, kind = '', undo = null) {
   const el = $('#toast');
-  el.textContent = msg;
+  const hide = () => { el.className = 'toast'; el.replaceChildren(); };
+  el.replaceChildren(h('span', {}, msg), ...(undo ? [h('button', { onclick: () => { hide(); undo(); } }, icon('undo'), t('undo'))] : []));
   el.className = `toast show ${kind}`;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.className = 'toast'; }, kind === 'error' ? 5000 : 2600);
+  toastTimer = setTimeout(hide, undo ? 9000 : kind === 'error' ? 6000 : 3500);
 }
 const fail = (e) => toast(trServer(e.message || String(e)), 'error');
 
 function renderChrome() {
   const bar = $('#applybar');
   if (!S) return;
+  // These screens have their own Save; a second green button would compete.
+  const [tab, sub] = route();
+  if (tab === 'settings' || (tab === 'lists' && sub === 'receiver')) { bar.replaceChildren(); return; }
   if (S.dirty) {
     const btn = h('button', { class: 'btn btn-good btn-lg', onclick: () => applyNow(btn) }, icon('send'), t('send_to_tv'));
     bar.replaceChildren(h('div', { class: 'applybar' },
@@ -274,7 +319,7 @@ function renderChrome() {
   } else if (S.lastApplyError) {
     const btn = h('button', { class: 'btn btn-lg', onclick: () => applyNow(btn) }, icon('refresh'), t('retry'));
     bar.replaceChildren(h('div', { class: 'applybar error' },
-      h('div', { class: 'applybar-text' }, h('strong', {}, t('apply_failed')), h('span', {}, S.lastApplyError)),
+      h('div', { class: 'applybar-text' }, h('strong', {}, t('apply_failed')), h('span', {}, trServer(S.lastApplyError))),
       btn));
   } else {
     bar.replaceChildren();
@@ -368,21 +413,25 @@ function makeSortable(list, onDone) {
     }
     return restoreFocus;
   };
-  list.addEventListener('keydown', async (e) => {
-    const handle = e.target.closest('.grip');
-    const item = handle && handle.closest('.sortable-item');
-    if (!item || item.parentElement !== list || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  const move = async (item, where) => {
     closeChannelMenu();
-    e.preventDefault();
-    const sibling = e.key === 'ArrowUp' ? item.previousElementSibling : item.nextElementSibling;
-    if (!sibling) return;
-    list.insertBefore(item, e.key === 'ArrowUp' ? sibling : sibling.nextElementSibling);
+    const handle = item.querySelector('.grip');
+    if (item === (where === 'down' ? list.lastElementChild : list.firstElementChild)) return;
+    list.insertBefore(item, where === 'top' ? list.firstElementChild
+      : where === 'up' ? item.previousElementSibling : item.nextElementSibling.nextElementSibling);
     handle.focus({ preventScroll: true });
+    item.scrollIntoView({ block: 'nearest' });
     const path = location.hash;
     const restoreFocus = await saveOrder([...list.children].map((el) => el.dataset.id), handle);
     if (!restoreFocus || location.hash !== path) return;
     const moved = [...document.querySelectorAll('.sortable-item')].find((el) => el.dataset.id === item.dataset.id);
     moved?.querySelector('.grip')?.focus();
+  };
+  list.addEventListener('keydown', (e) => {
+    const item = e.target.closest('.grip')?.closest('.sortable-item');
+    if (!item || item.parentElement !== list || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    move(item, e.key === 'ArrowUp' ? 'up' : 'down');
   });
   list.addEventListener('pointerdown', (e) => {
     const handle = e.target.closest('.grip');
@@ -427,9 +476,10 @@ function makeSortable(list, onDone) {
     handle.addEventListener('pointerup', up);
     handle.addEventListener('pointercancel', up);
   });
+  return move;
 }
 
-const grip = () => h('button', { type: 'button', class: 'icon-btn grip', 'aria-label': t('reorder_aria'), title: t('reorder_title') }, icon('grip'));
+const grip = (name) => h('button', { type: 'button', class: 'icon-btn grip', 'aria-label': `${t('reorder_aria')}: ${name}`, title: t('reorder_title') }, icon('grip'));
 
 function logo(ch) {
   const initials = (ch.name || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean)
@@ -492,12 +542,16 @@ async function viewChannels(sourceId, group) {
   }
   const src = S.sources.find((s) => s.id === sourceId) || S.sources[0];
   const content = h('div', {});
+  const chips = S.sources.length > 1 && !group && h('div', { class: 'chips' }, S.sources.map((s) =>
+    h('button', { class: `chip ${s.id === src.id ? 'on' : ''}`, 'aria-pressed': String(s.id === src.id), onclick: () => go('channels', s.id) }, s.name)));
   let token = 0;
   const update = async () => {
     const my = ++token;
+    // Search covers every playlist, so a highlighted one would mislead.
+    if (chips) chips.hidden = !!ui.q.trim();
     let el;
     try {
-      el = ui.q.trim() ? await searchResults(ui.q.trim()) : group ? await groupChannels(src, group) : await groupGrid(src);
+      el = ui.q.trim() ? await searchResults(ui.q.trim(), () => { input.value = ui.q = ''; input.focus(); update(); }) : group ? await groupChannels(src, group) : await groupGrid(src);
     } catch (e) {
       el = emptyState(t('failed_load_channels'), trServer(e.message));
     }
@@ -511,14 +565,10 @@ async function viewChannels(sourceId, group) {
     timer = setTimeout(() => { ui.q = input.value; update(); }, 250);
   });
 
-  const chips = S.sources.length > 1 && !ui.q
-    ? h('div', { class: 'chips' }, S.sources.map((s) =>
-      h('button', { class: `chip ${s.id === src.id ? 'on' : ''}`, onclick: () => go('channels', s.id) }, s.name)))
-    : null;
-
   await update();
   return h('section', {},
-    h('div', { class: 'toolbar' }, targetPicker(), h('div', { class: 'search' }, icon('search'), input)),
+    !group && h('div', { class: 'view-head' }, h('h1', {}, t('nav_channels'))),
+    h('div', { class: 'search' }, icon('search'), input),
     chips,
     content);
 }
@@ -558,7 +608,7 @@ async function groupGrid(src) {
   }
   return h('div', { class: 'groups' }, groups.map((g) =>
     h('button', { class: 'group', onclick: () => go('channels', src.id, g.name) },
-      h('span', {}, trServer(g.name)), h('span', { class: 'count' }, g.count))));
+      h('span', {}, trServer(g.name)), h('span', { class: 'count' }, g.count), icon('chevron'))));
 }
 
 async function groupChannels(src, group) {
@@ -569,10 +619,18 @@ async function groupChannels(src, group) {
     let b = targetBouquet();
     if (!b) b = await createBouquetFlow();
     if (!b) return;
+    const added = page.items.filter((ch) => !inBouquet(b, ch)).map(refOf);
+    const undo = async () => {
+      try {
+        await api.post(`/api/bouquets/${b.id}/channels`, { remove: added });
+        await refreshState(false);
+        render();
+      } catch (e) { fail(e); }
+    };
     try {
-      await api.post(`/api/bouquets/${b.id}/channels`, { add: page.items.map(refOf) });
+      await api.post(`/api/bouquets/${b.id}/channels`, { add: added });
       await refreshState(false);
-      toast(t('group_added_to', { name: trServer(b.name) }));
+      toast(t('group_added_to', { name: trServer(b.name) }), '', added.length ? undo : null);
       render();
     } catch (e) { fail(e); }
   };
@@ -589,16 +647,18 @@ async function groupChannels(src, group) {
     h('div', { class: 'view-head' },
       h('button', { class: 'icon-btn back', 'aria-label': t('all_groups'), onclick: () => go('channels', src.id) }, icon('back')),
       h('h1', {}, groupTitle), h('span', { class: 'count' }, page.total)),
+    targetPicker(),
     h('div', { class: 'group-actions' },
-      h('button', { class: 'btn btn-sm', onclick: addAll }, icon('plus'), target ? t('all_to_target', { name: trServer(target.name) }) : t('add_all')),
+      h('button', { class: 'btn btn-sm', onclick: addAll }, icon('plus'), target ? t('all_to_target', { name: trServer(target.name) }) : t('add_all'), ` · ${page.total}`),
       h('button', { class: 'btn btn-sm', onclick: asList }, icon('list'), t('make_separate_list'))),
     channelList(page, false));
 }
 
-async function searchResults(q) {
+async function searchResults(q, clear) {
   const page = await api.get(`/api/channels?q=${encodeURIComponent(q)}&limit=300`);
-  if (!page.items.length) return emptyState(t('nothing_found'), t('no_matching_channels', { q }));
-  return channelList(page, true);
+  if (!page.items.length) return emptyState(t('nothing_found'), t('no_matching_channels', { q }),
+    h('button', { class: 'btn', onclick: clear }, icon('x'), t('clear_search')));
+  return h('div', {}, targetPicker(), channelList(page, true));
 }
 
 function channelList(page, showGroup) {
@@ -609,13 +669,13 @@ function channelList(page, showGroup) {
 }
 
 function starButton(ch) {
-  const btn = h('button', { class: 'icon-btn star' });
+  const btn = h('button', { class: 'btn btn-sm star' });
   const paint = () => {
     const on = inBouquet(targetBouquet(), ch);
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-label', t(on ? 'remove_from_list_aria' : 'add_to_list_aria', { name: ch.name }));
     btn.setAttribute('aria-pressed', String(on));
-    btn.replaceChildren(icon(on ? 'starFill' : 'star'));
+    btn.replaceChildren(icon(on ? 'starFill' : 'star'), h('span', {}, t(on ? 'in_list' : 'add')));
   };
   btn.addEventListener('click', async () => {
     let b = targetBouquet();
@@ -649,17 +709,19 @@ function closeChannelMenu() {
   if (hasChannelPopovers) $('.channel-secondary:popover-open')?.hidePopover();
 }
 
-function channelActions(ch, remove) {
-  const compact = hasChannelPopovers && channelPhone.matches;
+// Watch and add (or remove) stay on the row; everything rarer is in the menu.
+function channelActions(ch, { remove, move } = {}) {
+  const compact = hasChannelPopovers;
   const fullLabel = (text) => h('span', { class: 'channel-action-full' }, text);
+  const item = (name, text, onclick) => h('button', { class: 'icon-btn', title: text, 'aria-label': `${text}: ${ch.name}`, onclick }, icon(name), fullLabel(text));
+  const removeBtn = remove && h('button', { class: 'icon-btn danger', title: t('remove_from_list'), 'aria-label': t('remove_aria', { name: ch.name }), onclick: remove }, icon('x'), fullLabel(t('remove_from_list')));
+  const removeInMenu = compact && channelPhone.matches;
   const menu = h('div', { class: 'channel-secondary',
     popover: compact ? 'auto' : null, id: compact ? `channel-menu-${++channelMenuID}` : null,
     role: compact ? 'group' : null, 'aria-label': compact ? t('actions_aria', { name: ch.name }) : null },
-    !ch.missing && h('button', { class: 'btn btn-sm btn-ghost', onclick: () => zap(ch), 'aria-label': t('watch_on_tv_aria', { name: ch.name }) },
-      icon('play'), h('span', { class: 'channel-action-short' }, t('on_tv_short')), fullLabel(t('watch_on_tv'))),
-    !ch.missing && h('button', { class: 'icon-btn', title: t('probe_stream'), 'aria-label': t('probe_stream_aria', { name: ch.name }), onclick: () => probeDialog(ch) },
-      icon('pulse'), fullLabel(t('probe_stream'))),
-    remove && h('button', { class: 'icon-btn danger', 'aria-label': t('remove_aria', { name: ch.name }), onclick: remove }, icon('x'), fullLabel(t('remove_from_list'))));
+    move && [item('top', t('move_top'), () => move('top')), item('up', t('move_up'), () => move('up')), item('down', t('move_down'), () => move('down'))],
+    !ch.missing && item('pulse', t('probe_stream'), () => probeDialog(ch)),
+    removeInMenu && removeBtn);
   const more = compact && h('button', { class: 'icon-btn channel-menu-toggle', type: 'button',
     popovertarget: menu.id, 'aria-label': t('actions_aria', { name: ch.name }), 'aria-expanded': 'false', onclick: (e) => {
       e.preventDefault();
@@ -681,7 +743,9 @@ function channelActions(ch, remove) {
     menu.addEventListener('toggle', () => more.setAttribute('aria-expanded', String(menu.matches(':popover-open'))));
     menu.addEventListener('click', (e) => { if (e.target.closest('button')) menu.hidePopover(); }, true);
   }
-  return h('div', { class: 'row-actions' }, menu, !remove && starButton(ch), more);
+  const watch = !ch.missing && h('button', { class: 'btn btn-sm watch', onclick: () => zap(ch), title: t('watch_on_tv'), 'aria-label': t('watch_on_tv_aria', { name: ch.name }) },
+    icon('play'), h('span', {}, t('on_tv_short')));
+  return h('div', { class: 'row-actions' }, watch, !remove && starButton(ch), menu, !removeInMenu && removeBtn, more);
 }
 
 async function probeDialog(ch) {
@@ -718,6 +782,7 @@ async function zap(ch) {
   toast(t('zapping_channel', { name: ch.name }));
   try {
     await api.post('/api/zap', { source: ch.source, id: ch.id });
+    setTimeout(refreshBox, 1500); // the header confirms what the TV shows
   } catch (e) { fail(e); }
 }
 
@@ -754,15 +819,13 @@ async function viewBouquets() {
     const missing = b.channels.filter((c) => c.missing).length;
     const bName = trServer(b.name);
     return h('div', { class: 'card list-card sortable-item', 'data-id': b.id },
-      grip(),
+      grip(bName),
       h('button', { class: 'list-open', onclick: () => go('lists', b.id) },
         h('div', { class: 'row-main' },
           h('div', { class: 'row-title' }, bName),
           h('div', { class: 'row-sub' }, b.channels.length ? channelsWord(b.channels.length) : t('empty_list_hidden'),
             missing ? t('missing_count_suffix', { n: missing }) : '')),
-        icon('chevron')),
-      h('button', { class: 'icon-btn', 'aria-label': t('rename_aria', { name: bName }), onclick: () => renameBouquet(b) }, icon('edit')),
-      h('button', { class: 'icon-btn danger', 'aria-label': t('delete_aria', { name: bName }), onclick: async () => { if (await deleteBouquet(b)) render(); } }, icon('trash')));
+        icon('chevron')));
   }));
   makeSortable(list, async (ids) => {
     try { await api.put('/api/bouquet-order', { ids }); } catch (e) { fail(e); }
@@ -772,11 +835,10 @@ async function viewBouquets() {
   return h('section', {},
     h('div', { class: 'view-head' }, h('h1', {}, t('nav_lists')),
       h('div', { class: 'actions' },
-        h('button', { class: 'btn', onclick: () => native.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, icon('tv'), t('receiver_bouquets')),
-        h('button', { class: 'btn', onclick: create }, icon('plus'), t('new_list'))),
+        h('button', { class: 'btn btn-primary', onclick: create }, icon('plus'), t('new_list'))),
     ),
-    h('h2', {}, 'Dreaminator'),
     h('p', { class: 'hint' }, t('lists_hint')),
+    !S.dirty && !S.lastApplyError && S.lastApply && h('div', { class: 'status-line ok in-sync' }, icon('check'), t('lists_in_sync', { when: when(S.lastApply) })),
     S.bouquets.length ? list : emptyState(t('no_lists_title'), t('no_lists_text')),
     native);
 }
@@ -785,20 +847,34 @@ function viewBouquet(id) {
   const b = S.bouquets.find((x) => x.id === id);
   if (!b) return emptyState(t('list_not_found'), t('list_maybe_deleted'), h('button', { class: 'btn', onclick: () => go('lists') }, t('to_lists')));
 
+  const key = (c) => `${c.source}/${c.id}`;
   const pick = () => { setTarget(b.id); go('channels'); };
   const removeChannel = async (c) => {
-    try { await api.post(`/api/bouquets/${b.id}/channels`, { remove: [c] }); await refreshState(); } catch (e) { fail(e); }
+    const order = b.channels.map(key);
+    const undo = async () => {
+      try {
+        await api.post(`/api/bouquets/${b.id}/channels`, { add: [refOf(c)] });
+        await api.reorderBouquet(b.id, order);
+        await refreshState();
+      } catch (e) { fail(e); }
+    };
+    try {
+      await api.post(`/api/bouquets/${b.id}/channels`, { remove: [c] });
+      await refreshState();
+      toast(t('removed_from_list', { name: trServer(b.name) }), '', undo);
+    } catch (e) { fail(e); }
   };
 
-  const key = (c) => `${c.source}/${c.id}`;
-  const list = h('div', { class: 'list' }, b.channels.map((c) =>
-    h('div', { class: `row channel-row sortable-item ${c.missing ? 'missing' : ''}`, 'data-id': key(c) },
-      grip(),
+  const list = h('div', { class: 'list' }, b.channels.map((c) => {
+    const row = h('div', { class: `row channel-row sortable-item ${c.missing ? 'missing' : ''}`, 'data-id': key(c) },
+      grip(c.name),
       logo(c),
       h('div', { class: 'row-main' }, h('div', { class: 'row-title' }, c.name),
         c.missing && h('div', { class: 'row-sub' }, t('not_in_playlist_skip'))),
-      channelActions(c, () => removeChannel(c)))));
-  makeSortable(list, async (ids) => {
+      channelActions(c, { remove: () => removeChannel(c), move: (where) => move(row, where) }));
+    return row;
+  }));
+  const move = makeSortable(list, async (ids) => {
     try { await api.reorderBouquet(b.id, ids); } catch (e) { fail(e); }
     await refreshState().catch(() => {});
   });
@@ -807,13 +883,14 @@ function viewBouquet(id) {
     h('div', { class: 'view-head' },
       h('button', { class: 'icon-btn back', 'aria-label': t('all_lists'), onclick: () => go('lists') }, icon('back')),
       h('h1', {}, trServer(b.name)),
-      h('button', { class: 'icon-btn', 'aria-label': t('rename'), onclick: () => renameBouquet(b) }, icon('edit')),
-      h('button', { class: 'icon-btn danger', 'aria-label': t('delete_list'), onclick: async () => { if (await deleteBouquet(b)) go('lists'); } }, icon('trash'))),
+      b.channels.length > 0 && h('button', { class: 'btn btn-primary', onclick: pick }, icon('plus'), t('add_channels'))),
     b.channels.length
-      ? [h('p', { class: 'hint' }, t('list_channels_hint', { channels: channelsWord(b.channels.length) })), list,
-        h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: pick }, icon('plus'), t('add_channels')))]
+      ? [h('p', { class: 'hint' }, t('list_channels_hint', { channels: channelsWord(b.channels.length) })), list]
       : emptyState(t('list_empty_title'), t('list_empty_text'),
-        h('button', { class: 'btn btn-primary btn-lg', onclick: pick }, icon('plus'), t('pick_channels'))));
+        h('button', { class: 'btn btn-primary btn-lg', onclick: pick }, icon('plus'), t('pick_channels'))),
+    h('div', { class: 'actions list-manage' },
+      h('button', { class: 'btn btn-sm', onclick: () => renameBouquet(b) }, icon('edit'), t('rename')),
+      h('button', { class: 'btn btn-sm btn-danger', onclick: async () => { if (await deleteBouquet(b)) go('lists'); } }, icon('trash'), t('delete_list'))));
 }
 
 // ---------------------------------------------------------------- sources
@@ -871,15 +948,15 @@ function viewSources() {
       } catch (e) { fail(e); }
       refreshState().catch(() => {});
     });
-    return h('div', { class: 'card' },
+    return h('div', { class: 'card', role: 'group', 'aria-label': s.name },
       h('h2', {}, s.name, ' ', h('span', { class: 'badge' }, sourceTypeLabel(s.type))),
       status,
       h('div', { class: 'status-line' }, epgLine(s)),
       accountLine(s.account),
-      (s.channelCount > 0 || s.type === 'stalker') && h('p', { class: 'hint' }, s.type === 'stalker' ? t('stalker_source_hint') : t('source_hint')),
+      s.type === 'stalker' && h('p', { class: 'hint' }, t('stalker_source_hint')),
       isFile && h('div', { class: 'status-line' }, t('file_source_hint')),
       h('div', { class: 'actions' },
-        s.channelCount > 0 && h('button', { class: 'btn btn-sm btn-primary', onclick: () => go('channels', s.id) }, icon('list'), t('choose_groups_channels')),
+        s.channelCount > 0 && h('button', { class: 'btn btn-primary source-open', onclick: () => go('channels', s.id) }, icon('list'), t('choose_groups_channels')),
         isFile
           ? h('button', { class: 'btn btn-sm', onclick: () => sourceForm(s) }, icon('upload'), t('upload_new_file'))
           : refreshBtn,
@@ -909,8 +986,8 @@ function accountLine(a) {
     const days = Math.floor((new Date(a.expires) - Date.now()) / 86400000);
     if (days < 0) { kind = 'error'; parts[0] = t('sub_expired', { date: fmtDate(a.expires) }); }
     else {
-      parts.push(t('sub_until', { date: fmtDate(a.expires) }));
       if (days <= 7) { kind = kind === 'error' ? kind : 'warn'; parts.push(t('sub_days_left', { days: daysWord(days) })); }
+      parts.push(t('sub_until', { date: fmtDate(a.expires) }));
     }
   } else if (a.rawExpiry) parts.push(t('sub_until', { date: trServer(a.rawExpiry) }));
   if (a.plan) parts.push(t('sub_plan', { plan: a.plan }));
@@ -1120,7 +1197,7 @@ function epgCard() {
     !S.epgImportInstalled && h('div', { class: 'form-error' }, t('epgimport_missing')),
     status,
     h('div', { class: 'actions' }, btn),
-    h('details', { class: 'howto', open: true },
+    h('details', { class: 'howto', open: !e.matched },
       h('summary', {}, t('epg_one_time_setup')),
       h('ol', {},
         h('li', {}, t('epg_setup_step1')),
@@ -1132,6 +1209,9 @@ function epgCard() {
 
 function piconCard() {
   const p = S.picons || {};
+  const draft = settingsDraft || S.settings;
+  const show = h('input', { type: 'checkbox', checked: draft.picons });
+  show.addEventListener('change', () => { draft.picons = show.checked; });
   let status;
   if (!S.settings.picons) status = h('div', { class: 'status-line' }, t('picons_disabled'));
   else if (p.running) status = h('div', { class: 'status-line' }, spinner(), t('picons_updating'));
@@ -1155,13 +1235,17 @@ function piconCard() {
   return h('div', { class: 'card section-card', id: 'picon-card' },
     h('h2', {}, t('picons_title')),
     h('p', { class: 'hint' }, t('picons_hint')),
+    h('label', { class: 'check' }, show, h('span', {}, t('show_picons'))),
     status,
     h('div', { class: 'actions' }, btn));
 }
 
+const serverSettings = () => ({ ...S.settings, language: S.settings.language || 'auto' });
+const settingsChanged = () => !!settingsDraft && JSON.stringify(settingsDraft) !== JSON.stringify(serverSettings());
+
 function viewSettings() {
   // Language changes repaint this screen without discarding its unsaved fields.
-  const s = settingsDraft ||= { ...S.settings, language: S.settings.language || 'auto' };
+  const s = settingsDraft ||= serverSettings();
   const sel = (value, options, onchange) => {
     const el = h('select', {}, options.map(([v, label]) => h('option', { value: String(v), selected: String(v) === String(value) }, label)));
     el.addEventListener('change', () => onchange(el.value));
@@ -1173,8 +1257,6 @@ function viewSettings() {
     return el;
   };
   const hours = [[-1, t('disabled')], ...Array.from({ length: 24 }, (_, i) => [i, t('nightly_at', { time: `${String(i).padStart(2, '0')}:00` })])];
-  const picons = h('input', { type: 'checkbox', checked: s.picons });
-  picons.addEventListener('change', () => { s.picons = picons.checked; });
   const insecure = h('input', { type: 'checkbox', checked: s.insecureTls });
   insecure.addEventListener('change', () => { s.insecureTls = insecure.checked; });
 
@@ -1192,46 +1274,31 @@ function viewSettings() {
   const save = h('button', { id: 'save-settings', class: 'btn btn-primary btn-lg' }, t('save_settings'));
   save.addEventListener('click', async () => {
     save.disabled = true;
-    try { await api.put('/api/settings', s); await refreshState(false); toast(t('settings_saved')); } catch (e) { fail(e); }
+    try { await api.put('/api/settings', s); await refreshState(false); settingsDraft = null; renderReceiver(); await render(); toast(t('settings_saved')); } catch (e) { fail(e); }
     save.disabled = false;
   });
 
-  return h('section', {},
-    h('div', { class: 'view-head' }, h('h1', {}, t('nav_settings'))),
-    h('div', { class: 'card section-card' },
-      h('h2', {}, t('language_card')),
-      h('div', { class: 'field' }, h('label', { for: 'browser-language' }, t('ui_language')), langEl,
-        h('p', { class: 'hint' }, t('language_hint'))),
-      h('div', { class: 'field' }, h('label', { for: 'tv-language' }, t('tv_language')), tvLangEl,
-        h('p', { class: 'hint' }, t('tv_language_hint')))),
+  const listsPlace = sel(s.bouquetsOnTop ? 'top' : 'bottom', [['top', t('bouquets_top')], ['bottom', t('bouquets_bottom')]],
+    (v) => { s.bouquetsOnTop = v === 'top'; });
+  const player = sel(s.serviceType, [[4097, t('player_4097')], [5001, t('player_5001')], [5002, t('player_5002')]],
+    (v) => { s.serviceType = Number(v); });
+  player.id = 'tv-player';
+
+  // Everyday choices first; codes, addresses and keys wait for whoever sets the receiver up.
+  const advanced = h('details', { class: 'advanced', open: ui.advanced },
+    h('summary', {}, icon('sliders'), h('span', {}, t('advanced_settings')), icon('chevron')),
     h('div', { class: 'card section-card' },
       h('h2', {}, t('playback_card')),
-      h('div', { class: 'field' }, h('label', {}, t('player_on_receiver')),
-        sel(s.serviceType, [[4097, t('player_4097')], [5001, t('player_5001')], [5002, t('player_5002')]],
-          (v) => { s.serviceType = Number(v); }),
+      h('div', { class: 'field' }, h('label', {}, t('player_on_receiver')), player,
         h('p', { class: 'hint' }, t('player_hint'))),
       h('div', { class: 'field' }, h('label', {}, t('xtream_stream_format')),
         sel(s.streamFormat, [['ts', t('format_ts')], ['m3u8', t('format_m3u8')]], (v) => { s.streamFormat = v; }),
         h('p', { class: 'hint' }, t('applies_after_refresh'))),
-      h('div', { class: 'field' }, h('label', {}, t('bouquets_position')),
-        sel(s.bouquetsOnTop ? 'top' : 'bottom', [['top', t('bouquets_top')], ['bottom', t('bouquets_bottom')]],
-          (v) => { s.bouquetsOnTop = v === 'top'; }))),
-    h('div', { class: 'card section-card' },
-      h('h2', {}, t('playlist_updates_card')),
-      h('div', { class: 'field' }, h('label', {}, t('auto_refresh')), sel(s.refreshHour, hours, (v) => { s.refreshHour = Number(v); }),
-        h('p', { class: 'hint' }, t('auto_refresh_hint')))),
-    epgCard(),
-    piconCard(),
-    tmdbCard(),
-    h('div', { class: 'card section-card' },
-      h('h2', {}, t('picons_settings_card')),
-      h('label', { class: 'check', style: 'margin-bottom:14px' }, picons, h('span', {}, t('show_picons'))),
       h('div', { class: 'field' }, h('label', {}, t('picon_dir')), text('piconDir', { placeholder: (S.picons && S.picons.dir) || t('auto_detect') }),
         h('p', { class: 'hint' }, t('picon_dir_hint')))),
+    tmdbCard(),
     h('div', { class: 'card section-card' },
       h('h2', {}, t('receiver_conn_card')),
-      S.tabletUrl && h('p', { class: 'hint' }, t('tablet_url_prefix'), h('strong', {}, S.tabletUrl),
-        t('tablet_url_suffix')),
       h('div', { class: 'field' }, h('label', {}, t('webif_url')), text('webifUrl', { type: 'url', placeholder: 'http://127.0.0.1' }),
         h('p', { class: 'hint' }, t('webif_url_hint'))),
       h('div', { class: 'field-row' },
@@ -1239,9 +1306,31 @@ function viewSettings() {
         h('div', { class: 'field' }, h('label', {}, t('webif_password')), text('webifPassword', { type: 'password' }))),
       h('label', { class: 'check' }, insecure,
         h('span', {}, t('insecure_tls'), h('span', { class: 'hint', style: 'display:block;margin:2px 0 0' },
-          t('insecure_tls_hint'))))),
-    h('div', { class: 'actions' }, save),
-    h('p', { class: 'hint', style: 'margin-top:24px' }, `Dreaminator ${S.version}`));
+          t('insecure_tls_hint'))))));
+  advanced.addEventListener('toggle', () => { ui.advanced = advanced.open; });
+
+  return h('section', {},
+    h('div', { class: 'view-head' }, h('h1', {}, t('nav_settings'))),
+    h('div', { class: 'card section-card' },
+      h('h2', {}, t('language_card')),
+      h('div', { class: 'field' }, h('label', {}, t('ui_language')), langEl,
+        h('p', { class: 'hint' }, t('language_hint'))),
+      h('div', { class: 'field' }, h('label', {}, t('tv_language')), tvLangEl,
+        h('p', { class: 'hint' }, t('tv_language_hint')))),
+    h('div', { class: 'card section-card' },
+      h('h2', {}, t('playlist_updates_card')),
+      h('div', { class: 'field' }, h('label', {}, t('auto_refresh')), sel(s.refreshHour, hours, (v) => { s.refreshHour = Number(v); }),
+        h('p', { class: 'hint' }, t('auto_refresh_hint'))),
+      h('div', { class: 'field' }, h('label', {}, t('bouquets_position')), listsPlace)),
+    epgCard(),
+    piconCard(),
+    h('div', { class: 'card section-card' },
+      h('div', { class: 'field' }, h('label', { class: 'field-title' }, t('receiver_name')), text('receiverName', { placeholder: S.receiverName, maxlength: 40 }),
+        h('p', { class: 'hint' }, t('receiver_name_hint'))),
+      S.tabletUrl && h('p', { class: 'hint' }, t('tablet_url_prefix'), h('strong', {}, S.tabletUrl), t('tablet_url_suffix'))),
+    advanced,
+    h('div', { class: 'savebar' }, save),
+    h('p', { class: 'hint' }, `Dreaminator ${S.version}`));
 }
 
 // ---------------------------------------------------------------- TMDB
@@ -1529,7 +1618,7 @@ async function viewTMDBMatch() {
       if (my !== token) return;
       detail.replaceChildren(h('div', { class: 'form-error' }, e.status === 410 ? t('portal_list_updated') : trServer(e.message)));
     }
-    if (detail.scrollIntoView) detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (detail.scrollIntoView) detail.scrollIntoView({ block: 'start' });
   };
 
   const find = async () => {
@@ -1599,7 +1688,28 @@ window.addEventListener('languagechange', () => {
 });
 
 // A stale search would hide the group or playlist the user just opened.
-window.addEventListener('hashchange', () => { closeChannelMenu(); settingsDraft = null; ui.q = ''; window.scrollTo(0, 0); render(); });
+const scrollAt = new Map();
+window.addEventListener('scroll', () => scrollAt.set(location.hash, window.scrollY), { passive: true });
+window.addEventListener('hashchange', async (e) => {
+  closeChannelMenu();
+  if (!settingsChanged()) settingsDraft = null; // unsaved edits wait for the next visit
+  ui.q = '';
+  renderChrome();
+  // Going up a level returns to the place the person left.
+  const from = new URL(e.oldURL).hash;
+  const y = from.startsWith(`${location.hash}/`) ? scrollAt.get(location.hash) || 0 : 0;
+  if (!y) window.scrollTo(0, 0);
+  await render();
+  if (y) window.scrollTo(0, y);
+});
+document.addEventListener('click', (e) => {
+  const menu = $('.receivers[open]');
+  if (menu && !menu.contains(e.target)) menu.open = false;
+});
+document.addEventListener('keydown', (e) => {
+  const menu = e.key === 'Escape' && $('.receivers[open]');
+  if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
+});
 
 (async function boot() {
   const loadingEl = $('#view .loading');
@@ -1616,4 +1726,5 @@ window.addEventListener('hashchange', () => { closeChannelMenu(); settingsDraft 
   render();
   pollState();
   pollBox();
+  findPeers();
 })();

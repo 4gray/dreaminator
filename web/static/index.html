@@ -3,8 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#14191f">
   <meta name="mobile-web-app-capable" content="yes">
   <title>Dreaminator</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -15,9 +14,12 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><img class="brand-mark" src="icon.svg" alt=""><span>Dreaminator</span></div>
-    <div id="box-status" class="box-status"></div>
-    <select id="lang-select" class="lang-select" aria-label="Language"></select>
+    <img class="brand-mark" src="icon.svg" alt="">
+    <div class="brand">
+      <div id="receiver" class="receiver">Dreaminator</div>
+      <div id="box-status" class="box-status" role="status"></div>
+    </div>
+    <div class="lang"><span id="lang-code" class="lang-code" aria-hidden="true"></span><select id="lang-select" class="lang-select" aria-label="Language"></select></div>
   </header>
   <nav class="nav">
     <a href="#/channels" data-tab="channels" data-icon="tv"><span class="nav-label">Каналы</span></a>

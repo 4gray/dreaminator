@@ -7,9 +7,11 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -410,6 +412,16 @@ func (a *App) Start(ctx context.Context) {
 		a.LoadGuides()
 	}()
 	go a.scheduler(ctx)
+	if !a.cfg.Discover {
+		return
+	}
+	port, _ := strconv.Atoi(a.cfg.Port)
+	conn, err := net.ListenUDP("udp4", &net.UDPAddr{Port: peerPort})
+	if err != nil {
+		a.log.Printf("другие ресиверы не увидят этот: %v", err)
+		return
+	}
+	go a.answerPeers(ctx, conn, port)
 }
 
 func (a *App) scheduler(ctx context.Context) {
