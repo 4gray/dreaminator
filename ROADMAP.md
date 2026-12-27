@@ -2,7 +2,7 @@
 
 [README](README.md) · [Features](docs/features.md) · [Development](docs/development.md)
 
-This document separates implemented features, simulator checks and real receiver validation. The current release is **0.12.2**, adding interface localization and an EPG setup guide to the existing Dreambox/Vu+ builds. The previous hardware-tested installation baseline is **0.11.2**. Completed implementation does not imply that every playback or physical-remote check has passed.
+This document separates implemented features, simulator checks and real receiver validation. The current release is **0.12.3**, with a clearer web interface and switching between receivers on one network. The previous hardware-tested installation baseline is **0.11.2**. Completed implementation does not imply that every playback or physical-remote check has passed.
 
 ## Release overview
 
@@ -20,6 +20,7 @@ This document separates implemented features, simulator checks and real receiver
 | 0.10 | Favorites and recents | Implemented and installed; further hardware checks pending |
 | 0.11 | M3U catch-up | Implemented and installed; picture/audio/seeking checks pending |
 | 0.12.2 | Interface localization and EPG setup guide | Released; receiver checks below remain pending |
+| 0.12.3 | Clearer, compact web interface and receiver switcher | Released; receiver checks below remain pending |
 | Future | Xtream and M3U movies/series | Planned |
 | 0.13 | Playback progress, watched flags and resume | Planned |
 
@@ -339,6 +340,15 @@ Applies to Stalker, M3U and Xtream once their video catalogs exist.
 ## Public release 0.11.2
 
 Packages for DM520 (MIPS) and Vu+ Uno 4K SE (ARMv7), the Modular Stream branding, CI, MIT license and updated installation guides. The maintainer confirmed Vu+ Uno 4K SE / openATV 7.5 hardware testing on 29 October 2026. Other receiver models and unlisted image/player combinations remain unverified. Release validation is documented in `docs/releases/v0.11.2.md`.
+
+## 0.12.3: web interface and receiver switcher checks
+
+Local tests cover the web interface at five widths and discovery between two Linux containers on one network.
+
+- [ ] With 0.12.3 on DM520 and Vu+ Uno 4K SE in one network, verify each page lists the other receiver and opens it.
+- [ ] Confirm the header names the channel now on TV on both images' OpenWebif versions.
+- [ ] Try the phone layout on a real iPhone and Android phone.
+- [ ] Have native speakers check the new strings in the 14 non-Russian dictionaries.
 
 ## 0.12.2: localization release checks
 

@@ -2,7 +2,7 @@
 
 All notable changes to Dreaminator are documented in this file. The 0.12.0 and 0.12.1 entries describe development iterations included in 0.12.2, not published releases; 0.12.2 supersedes their language synchronization and mandatory EPGImport behavior.
 
-## [Unreleased]
+## [0.12.3] - 2026-12-27
 
 ### Added
 - Receiver switcher in the page header. When the page opens, Dreaminator asks the local network once (UDP broadcast, port 8088) whether other receivers run Dreaminator and links to their own pages. It appears only if one answers. A receiver name can be set in Settings.

@@ -43,14 +43,14 @@ On the TV, use your remote to see what's on, check the programme guide, or open 
 
 ## Installation
 
-**0.12.2** adds 15 interface languages and an EPGImport setup guide. Automated tests and both package builds pass; installation/upgrade and native translated text still need validation on physical receivers. The previous hardware-tested baseline is [0.11.2](https://github.com/4gray/dreaminator/releases/tag/v0.11.2). You can also [build it from source](docs/development.md).
+**0.12.3** makes the web interface clearer and more compact on phones, and lets you switch between receivers on one network. Automated tests and both package builds pass; installation/upgrade and receiver discovery still need validation on physical receivers. The previous hardware-tested baseline is [0.11.2](https://github.com/4gray/dreaminator/releases/tag/v0.11.2). You can also [build it from source](docs/development.md).
 
-1. **Choose the package for your receiver** from [GitHub Releases](https://github.com/4gray/dreaminator/releases/tag/v0.12.2):
+1. **Choose the package for your receiver** from [GitHub Releases](https://github.com/4gray/dreaminator/releases/tag/v0.12.3):
 
    | Receiver / tested image | Package |
    | --- | --- |
-   | **Dreambox DM520** / OpenHDF 6.4 build 137 | `dreaminator_0.12.2_all.ipk` · MIPS little-endian |
-   | **Vu+ Uno 4K SE** / openATV 7.5 | `dreaminator_0.12.2_vuuno4kse.ipk` · ARMv7 |
+   | **Dreambox DM520** / OpenHDF 6.4 build 137 | `dreaminator_0.12.3_all.ipk` · MIPS little-endian |
+   | **Vu+ Uno 4K SE** / openATV 7.5 | `dreaminator_0.12.3_vuuno4kse.ipk` · ARMv7 |
 
 2. **Install the matching IPK** from a FAT32 USB drive through **Menu → Setup → Software management → Install local extension**, then accept the GUI restart. [SSH installation and checksums →](docs/installation.md#install-the-package)
 3. **Open** `http://<receiver-address>:8088` on your tablet, or scan the QR code in **Menu → Plugins → Dreaminator → Settings**.

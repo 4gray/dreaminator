@@ -97,7 +97,7 @@ Optional TMDB integration supplies localized descriptions, ratings, cast photogr
 
 ## Current limits
 
-- Version 0.12.2 includes the interface languages described above; native TV text still needs receiver validation. Documentation is in English.
+- Version 0.12.2 and later include the interface languages described above; native TV text still needs receiver validation. Documentation is in English.
 - Receiver/image combinations beyond the documented Dreambox DM520 and Vu+ Uno 4K SE setups remain unverified.
 - Xtream/M3U movies and series, Xtream/Stalker archive integration, cross-source search and search history are planned.
 - Playback resume, watched tracking, automatic next episode and downloads are planned.
