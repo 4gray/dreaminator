@@ -194,6 +194,9 @@ test('channel names and actions remain usable across viewport sizes', { skip: !b
   assert.equal((await (await fetch(`${base}/api/state`)).json()).bouquets[0].channels.length, refs.length - 1);
   await browser('click', '.row:first-child .star');
   await browser('wait', '.row:first-child .star.on');
+  assert.equal(await evaluate('document.querySelector("input[type=search]").getClientRects().length'), 0, 'phone search waits behind its button');
+  await browser('click', '.search-toggle');
+  assert.equal(await evaluate('document.activeElement.matches("input[type=search]")'), true, 'opening search focuses the field');
   await browser('fill', 'input[type=search]', 'Amber');
   await browser('wait', '--fn', 'document.querySelectorAll(".list > .row").length === 1');
   await layout(390, true);
@@ -304,7 +307,9 @@ test('channel names and actions remain usable across viewport sizes', { skip: !b
   await screenshot('favorites-390-dark');
   await menuOpen();
   await screenshot('favorites-menu-390-dark');
-  await browser('scroll', 'down', '100');
+  // The compact list may fit the screen; then there is nothing to scroll.
+  if (await evaluate('document.documentElement.scrollHeight > innerHeight + 100')) await browser('scroll', 'down', '100');
+  else await browser('press', 'Escape');
   await menuClosed();
   await browser('scroll', 'up', '5000');
   await menuOpen();

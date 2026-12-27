@@ -12,6 +12,7 @@ All notable changes to Dreaminator are documented in this file. The 0.12.0 and 0
 ### Changed
 - Clearer web interface: higher contrast, larger text, watch button on every phone row, labelled "Add" / "In list" buttons, rarely used settings folded under "Advanced", unsaved settings kept while navigating.
 - The add-to list picker stays visible while scrolling a group.
+- Phones get a tighter layout: a 52 px header, smaller gaps, 44 px controls, a one-line send bar, and channel search behind a magnifier button.
 
 ### Fixed
 - The header showed the current programme, or "N/A", as if it were the channel.

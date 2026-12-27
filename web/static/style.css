@@ -265,12 +265,6 @@ main {
   .applybar .btn { padding: 0 14px; flex: none; }
 }
 
-@media (max-width: 350px) {
-  .applybar { flex-wrap: wrap; }
-  .applybar .btn { flex: 1 1 100%; }
-  .nav a { font-size: 13px; }
-}
-
 @keyframes rise { from { transform: translateY(12px); opacity: 0; } }
 
 /* ---------- building blocks ---------- */
@@ -813,6 +807,80 @@ details.howto li { margin-bottom: 6px; }
     left: 0;
     right: var(--side-w);
   }
+}
+
+/* ---------- phones: the same interface, drawn tighter ---------- */
+
+.search-toggle { display: none; }
+@media (max-width: 640px) {
+  :root { --top-h: 52px; --nav-h: 56px; }
+  body { font-size: 17px; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 19px; }
+
+  .topbar { gap: 10px; padding: 0 12px; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 8px; }
+  .brand { gap: 0; }
+  .receiver { font-size: 16px; line-height: 1.2; }
+  .box-status { gap: 6px; min-height: 0; font-size: 14px; line-height: 1.25; }
+  .dot { width: 8px; height: 8px; }
+  .lang { height: 44px; }
+  .lang-code { font-size: 15px; }
+  .lang-code svg { width: 22px; height: 22px; }
+
+  .nav a { gap: 2px; font-size: 13px; }
+  @media (max-width: 350px) { .nav a { font-size: 12px; } .applybar .btn { padding: 0 10px; } }
+  .nav a svg { width: 23px; height: 23px; }
+
+  main { padding: 12px 12px calc(var(--nav-h) + var(--apply-h, 0px) + 16px + env(safe-area-inset-bottom)); }
+  #applybar { padding: 0 8px 8px; }
+  .applybar { gap: 10px; padding: 6px; padding-inline-start: 14px; border-radius: 12px; }
+  .applybar-text { font-size: 15px; line-height: 1.2; }
+
+  .btn, .btn-sm { min-height: 44px; }
+  .btn { padding: 0 14px; }
+  .btn svg { width: 20px; height: 20px; }
+  .btn-lg { min-height: 48px; padding: 0 20px; font-size: 17px; }
+  .icon-btn { width: 44px; height: 44px; }
+  input[type="text"], input[type="url"], input[type="password"], input[type="search"], select { min-height: 46px; }
+  .chip { min-height: 44px; padding: 0 16px; }
+
+  .view-head { gap: 6px 10px; margin-bottom: 10px; }
+  .hint { font-size: 15px; margin-bottom: 12px; }
+  .search-toggle { display: grid; background: var(--accent-soft); color: var(--accent); }
+  .search-closed .search { display: none; }
+  .search, .chips { margin-bottom: 10px; }
+  .target { margin-bottom: 8px; padding-inline-start: 12px; border-radius: 12px; }
+  .target-label { font-size: 15px; }
+
+  .group-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .group-actions > .btn { padding: 4px 10px; font-size: 15px; line-height: 1.2; }
+
+  .groups, .list, .card { border-radius: 12px; }
+  .group { min-height: 52px; padding-block: 8px; }
+  .group > span:first-child { font-size: 17px; }
+  .count { font-size: 15px; }
+  .row { min-height: 56px; }
+  .channel-popovers .channel-row { min-height: 52px; }
+  .channel-row .row-actions .btn { width: 44px; min-height: 44px; }
+  .row-sub { font-size: 14px; }
+  .list-card .row-title { font-size: 17px; }
+  .cards > .list-card { padding: 4px; }
+  .list-open { min-height: 52px; }
+  .view-head:has(.search-toggle) { flex-wrap: nowrap; }
+  .receiver-section h2 + .hint, .view-head + .hint { margin-top: -4px; }
+
+  .card { padding: 14px; }
+  .cards { gap: 10px; }
+  .section-card { margin-bottom: 12px; }
+  .section-card > h2 { margin-bottom: 10px; }
+  .field { margin-bottom: 12px; }
+  .field > label, .field > .label { font-size: 16px; }
+  .status-line { font-size: 15px; }
+  .actions { margin-top: 10px; }
+  .savebar { padding: 8px 0; }
+  .empty { padding: 32px 12px; }
+  .toast button { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

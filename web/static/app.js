@@ -551,7 +551,7 @@ async function viewChannels(sourceId, group) {
     if (chips) chips.hidden = !!ui.q.trim();
     let el;
     try {
-      el = ui.q.trim() ? await searchResults(ui.q.trim(), () => { input.value = ui.q = ''; input.focus(); update(); }) : group ? await groupChannels(src, group) : await groupGrid(src);
+      el = ui.q.trim() ? await searchResults(ui.q.trim(), () => { input.value = ui.q = ''; input.focus(); update(); }) : group ? await groupChannels(src, group, toggle) : await groupGrid(src);
     } catch (e) {
       el = emptyState(t('failed_load_channels'), trServer(e.message));
     }
@@ -565,12 +565,21 @@ async function viewChannels(sourceId, group) {
     timer = setTimeout(() => { ui.q = input.value; update(); }, 250);
   });
 
-  await update();
-  return h('section', {},
-    !group && h('div', { class: 'view-head' }, h('h1', {}, t('nav_channels'))),
+  // On phones the field waits behind this button; wider screens always show it.
+  const toggle = h('button', { class: 'icon-btn search-toggle', type: 'button', 'aria-label': t('search_channel'), 'aria-expanded': String(!!ui.q),
+    onclick: () => {
+      const open = !section.classList.toggle('search-closed');
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) input.focus();
+      else if (ui.q) { input.value = ui.q = ''; update(); }
+    } }, icon('search'));
+  const section = h('section', { class: ui.q ? '' : 'search-closed' },
+    !group && h('div', { class: 'view-head' }, h('h1', {}, t('nav_channels')), toggle),
     h('div', { class: 'search' }, icon('search'), input),
     chips,
     content);
+  await update();
+  return section;
 }
 
 function targetPicker() {
@@ -611,7 +620,7 @@ async function groupGrid(src) {
       h('span', {}, trServer(g.name)), h('span', { class: 'count' }, g.count), icon('chevron'))));
 }
 
-async function groupChannels(src, group) {
+async function groupChannels(src, group, search) {
   const page = await api.get(`/api/channels?source=${encodeURIComponent(src.id)}&group=${encodeURIComponent(group)}&limit=2000`);
   const target = targetBouquet();
   const groupTitle = trServer(group);
@@ -646,7 +655,7 @@ async function groupChannels(src, group) {
   return h('div', {},
     h('div', { class: 'view-head' },
       h('button', { class: 'icon-btn back', 'aria-label': t('all_groups'), onclick: () => go('channels', src.id) }, icon('back')),
-      h('h1', {}, groupTitle), h('span', { class: 'count' }, page.total)),
+      h('h1', {}, groupTitle), h('span', { class: 'count' }, page.total), search),
     targetPicker(),
     h('div', { class: 'group-actions' },
       h('button', { class: 'btn btn-sm', onclick: addAll }, icon('plus'), target ? t('all_to_target', { name: trServer(target.name) }) : t('add_all'), ` · ${page.total}`),
